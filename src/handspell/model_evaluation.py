@@ -6,18 +6,21 @@ from matplotlib.pyplot import subplots
 
 from handspell.model_landmarks import LETTERS
 
-def model_evaluation(features_df: pd.DataFrame,
-                     data_split:str="test",
-                     include_reports: bool=False,
-                     include_confusion_matrix: bool=False):
+
+def model_evaluation(
+    features_df: pd.DataFrame,
+    data_split: str = "test",
+    include_reports: bool = False,
+    include_confusion_matrix: bool = False,
+):
     # Requires a feature_df with a boolean column names data_split,
     #  indicating if the row was used in that particular split
     name = data_split
     no_hand_bool = features_df.loc[features_df[name]]["no_hand"]
     y_true = features_df.loc[features_df[name], "letter_index"]
     y_pred = features_df.loc[features_df[name], "y_pred"]
-    y_true_with_hands = features_df.loc[features_df[name]&(~no_hand_bool), "letter_index"]
-    y_pred_with_hands = features_df.loc[features_df[name]&(~no_hand_bool), "y_pred"]
+    y_true_with_hands = features_df.loc[features_df[name] & (~no_hand_bool), "letter_index"]
+    y_pred_with_hands = features_df.loc[features_df[name] & (~no_hand_bool), "y_pred"]
     print(f"\n{name}")
     print(f"Images: {features_df[name].sum()}")
     print(f"Usable hand detection: {(~no_hand_bool).mean():.2%}")
@@ -32,7 +35,7 @@ def model_evaluation(features_df: pd.DataFrame,
             y_true,
             y_pred,
             labels=np.arange(25),
-            target_names=list(LETTERS)+["NO HAND"],
+            target_names=list(LETTERS) + ["NO HAND"],
             digits=3,
             zero_division=0,
         )
@@ -41,12 +44,12 @@ def model_evaluation(features_df: pd.DataFrame,
         print()
         print("ASL Classification Report (Detected Hands)")
         with_hands_report = classification_report(
-                    y_true_with_hands,
-                    y_pred_with_hands,
-                    labels=np.arange(24),
-                    target_names=list(LETTERS),
-                    digits=3,
-                    zero_division=0,
+            y_true_with_hands,
+            y_pred_with_hands,
+            labels=np.arange(24),
+            target_names=list(LETTERS),
+            digits=3,
+            zero_division=0,
         )
         print(with_hands_report)
 
@@ -63,7 +66,7 @@ def model_evaluation(features_df: pd.DataFrame,
 
         disp = ConfusionMatrixDisplay(
             confusion_matrix=matrix,
-            display_labels=list(LETTERS)+["NO HAND"],
+            display_labels=list(LETTERS) + ["NO HAND"],
         )
         disp.plot(
             ax=ax,
@@ -76,7 +79,6 @@ def model_evaluation(features_df: pd.DataFrame,
         for i, j in zip(*np.nonzero(matrix == 0)):
             disp.text_[i, j].set_visible(False)
 
-
         matrix_with_hands = confusion_matrix(
             y_true_with_hands,
             y_pred_with_hands,
@@ -87,7 +89,7 @@ def model_evaluation(features_df: pd.DataFrame,
 
         f2, ax = subplots(figsize=(8, 8))
 
-        disp=ConfusionMatrixDisplay(
+        disp = ConfusionMatrixDisplay(
             confusion_matrix=matrix_with_hands,
             display_labels=list(LETTERS),
         )

@@ -19,13 +19,15 @@ from handspell.data_preprocessing import load_model as preprocessing_load_model,
 
 MODEL_PATH = os.environ["LETTER_CLASSIFICATION_MODEL_PATH"]
 
+
 def dataset_load(train_path: str, test_path: str):
     """Function to load both datasets"""
 
     train = pd.read_csv(train_path)
-    test  = pd.read_csv(test_path)
+    test = pd.read_csv(test_path)
 
     return train, test
+
 
 def target_separation(df, target_label):
     """Function to separate target and features"""
@@ -47,13 +49,13 @@ def feature_normalizing(X):
 
     return X_norm
 
-def validation_split(X, y, test_size: float=0.2, random_state: int=1):
+
+def validation_split(X, y, test_size: float = 0.2, random_state: int = 1):
     """Function to apply a train_test_split on test data to create a validation set from it"""
 
-    X_train, X_test, y_train, y_test = train_test_split(X,
-                                                        y,
-                                                        test_size=test_size,
-                                                        random_state=random_state)
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=test_size, random_state=random_state
+    )
 
     return X_train, X_test, y_train, y_test
 
@@ -61,7 +63,7 @@ def validation_split(X, y, test_size: float=0.2, random_state: int=1):
 def dataset_preprocessing(train, test):
     """Function to call both training and test datasets and assign variables"""
 
-    target_label = 'label'
+    target_label = "label"
 
     X_train, y_train = target_separation(train, target_label)
     X_test, y_test = target_separation(test, target_label)
@@ -82,17 +84,17 @@ def init_model(X_train):
     model.add(Input(shape=X_train.shape[1:]))
 
     ### First Convolution & MaxPooling
-    model.add(layers.Conv2D(64, (3, 3), padding='same', activation='relu'))
+    model.add(layers.Conv2D(64, (3, 3), padding="same", activation="relu"))
     model.add(layers.BatchNormalization())
     model.add(layers.MaxPool2D(pool_size=(2, 2)))
 
     ### Second Convolution & MaxPooling
-    model.add(layers.Conv2D(64, (3, 3), padding='same' ,activation='relu'))
+    model.add(layers.Conv2D(64, (3, 3), padding="same", activation="relu"))
     model.add(layers.BatchNormalization())
     model.add(layers.MaxPool2D(pool_size=(2, 2)))
 
     ### Third Convolution & MaxPooling
-    model.add(layers.Conv2D(64, (3, 3), padding='same', activation='relu'))
+    model.add(layers.Conv2D(64, (3, 3), padding="same", activation="relu"))
     model.add(layers.BatchNormalization())
     model.add(layers.MaxPool2D(pool_size=(2, 2)))
 
@@ -100,19 +102,20 @@ def init_model(X_train):
     model.add(layers.Flatten())
 
     ### One Fully Connected layer - "Fully Connected" is equivalent to saying "Dense"
-    model.add(layers.Dense(256, activation='relu'))
+    model.add(layers.Dense(256, activation="relu"))
 
     ### Dropout layer - rate = 0.4, fraction of units to drop
     model.add(layers.Dropout(0.4))
 
     ### Last layer - Classification Layer with 25 outputs corresponding to 25 digits
-    model.add(layers.Dense(25, activation='softmax'))
+    model.add(layers.Dense(25, activation="softmax"))
 
     ### Model compilation
     model.compile(
-            loss='sparse_categorical_crossentropy', # sparse if not to_categorical
-            optimizer='adam',
-            metrics=['accuracy'])
+        loss="sparse_categorical_crossentropy",  # sparse if not to_categorical
+        optimizer="adam",
+        metrics=["accuracy"],
+    )
 
     return model
 
@@ -122,20 +125,21 @@ def train_model(X_train, y_train, X_val, y_val):
 
     es = EarlyStopping(patience=5, verbose=1, restore_best_weights=True)
 
-    reduce_lr = ReduceLROnPlateau(monitor='val_loss',
-                                  factor=0.4,
-                                  patience=3,
-                                  verbose=1,
-                                  min_lr=0.00001)
+    reduce_lr = ReduceLROnPlateau(
+        monitor="val_loss", factor=0.4, patience=3, verbose=1, min_lr=0.00001
+    )
 
     model = init_model(X_train)
 
-    history = model.fit(X_train, y_train,
-              batch_size=64,
-              epochs=50,
-              callbacks=[reduce_lr],
-              validation_data=(X_val, y_val),
-              verbose=1)
+    history = model.fit(
+        X_train,
+        y_train,
+        batch_size=64,
+        epochs=50,
+        callbacks=[reduce_lr],
+        validation_data=(X_val, y_val),
+        verbose=1,
+    )
 
     return model, history
 
@@ -146,19 +150,19 @@ def evaluate_model(X_test, y_test, model):
     return model.evaluate(X_test, y_test, verbose=1)
 
 
-def save_model(model, model_file_name: str="models/model_hand28x28_letter.keras"):
+def save_model(model, model_file_name: str = "models/model_hand28x28_letter.keras"):
     """Function to save model"""
 
     model.save(model_file_name)
 
     return
 
-def load_model(path: str=None):
+
+def load_model(path: str = None):
     """Function to load model"""
 
     if path is None:
         path = MODEL_PATH
-
 
     print("ASL: ", path, os.path.exists(path))
 
@@ -171,10 +175,8 @@ def predict_letter(scores: np.ndarray) -> dict:
 
     predicted_idx = int(np.argmax(scores))
 
-    return {
-        "letter": chr(predicted_idx + ord("A")),
-        "confidence": float(scores[predicted_idx])
-    }
+    return {"letter": chr(predicted_idx + ord("A")), "confidence": float(scores[predicted_idx])}
+
 
 def preprocess_from_image_path(image_path: str, model=None) -> np.array:
     """Preprocess an image from a filepath.
@@ -188,9 +190,7 @@ def preprocess_from_image_path(image_path: str, model=None) -> np.array:
     Returns reshaped image array (28, 28)
     """
 
-    preprocessed_img = image_preprocessing(image_path=image_path,
-                                           output_size=28,
-                                           model=model)
+    preprocessed_img = image_preprocessing(image_path=image_path, output_size=28, model=model)
 
     # normalized_img = preprocessed_img.astype(np.float32) / 255.0
 
@@ -215,8 +215,7 @@ def predict(image: np.array, model: Sequential):
     return predicted_letter, predictions
 
 
-def preprocess_and_predict(image_path: str, model_path: str, pixel_size: int = 28
-                           ):
+def preprocess_and_predict(image_path: str, model_path: str, pixel_size: int = 28):
     """Predicts a ASL letter (not J or Z) from an image an image from a filepath.
     Accepts jpg, png or jpeg files of any size.
     Expects path to a 'keras' model.
@@ -225,11 +224,7 @@ def preprocess_and_predict(image_path: str, model_path: str, pixel_size: int = 2
      - Dictionary with the most probable letter and its probability
      - Array with the probabilities for each of the letters
     """
-    preprocessed_img = image_preprocessing(
-        image_path,
-        output_size=pixel_size,
-        save_image=False
-    )
+    preprocessed_img = image_preprocessing(image_path, output_size=pixel_size, save_image=False)
 
     model = load_model(model_path)
 
@@ -240,9 +235,12 @@ def preprocess_and_predict(image_path: str, model_path: str, pixel_size: int = 2
     return predicted_letter, predictions
 
 
-def preprocess_and_predict_api(image_path: str, hand_detection_model, letter_classification_model: Sequential,
-                               pixel_size: int = 28
-                           ):
+def preprocess_and_predict_api(
+    image_path: str,
+    hand_detection_model,
+    letter_classification_model: Sequential,
+    pixel_size: int = 28,
+):
     """Predicts a ASL letter (not J or Z) from an image an image from a filepath.
     Accepts jpg, png or jpeg files of any size.
     Expects 'keras' model.
@@ -251,10 +249,9 @@ def preprocess_and_predict_api(image_path: str, hand_detection_model, letter_cla
      - Dictionary with the most probable letter and its probability
      - Array with the probabilities for each of the letters
     """
-    preprocessed_img = image_preprocessing(image_path=image_path,
-                                           model=hand_detection_model,
-                                           output_size=pixel_size,
-                                           save_image=False)
+    preprocessed_img = image_preprocessing(
+        image_path=image_path, model=hand_detection_model, output_size=pixel_size, save_image=False
+    )
 
     reshaped_img = preprocessed_img.reshape(1, pixel_size, pixel_size, 1)
 
@@ -274,16 +271,15 @@ if __name__ == "__main__":
 
     print("Preprocess and predict API:")
     yolo_model = preprocessing_load_model(
-        model_path=os.environ["HAND_DETECTION_MODEL_PATH"],
-        download_if_needed=False
+        model_path=os.environ["HAND_DETECTION_MODEL_PATH"], download_if_needed=False
     )
     asl_model = load_model(path=os.environ["LETTER_CLASSIFICATION_MODEL_PATH"])
 
     r = preprocess_and_predict_api(
-            image_path="data/mapping/ASL Letter Reference/A.jpg",
-            hand_detection_model=yolo_model,
-            letter_classification_model=asl_model,
-            pixel_size=28
-        )
+        image_path="data/mapping/ASL Letter Reference/A.jpg",
+        hand_detection_model=yolo_model,
+        letter_classification_model=asl_model,
+        pixel_size=28,
+    )
 
     print(r)

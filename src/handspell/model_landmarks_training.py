@@ -13,13 +13,17 @@ from xgboost.sklearn import XGBClassifier as sklearnXGBClassifier
 from tqdm.auto import tqdm
 from sklearn.metrics import accuracy_score, classification_report
 
-from handspell.model_landmarks import HAND_MODEL, create_landmarker, get_features, LETTERS, LABEL_MAP
+from handspell.model_landmarks import (
+    HAND_MODEL,
+    create_landmarker,
+    get_features,
+    LABEL_MAP,
+    INV_LABEL_MAP
+)
 
+DATA_DIR = "../data/dataset/D01_megadataset"
 
-
-DATA_DIR = '../data/dataset/D01_megadataset'
-
-def find_images(root: str=DATA_DIR):
+def find_images(root: str = DATA_DIR):
     root = Path(root)
 
     if not root.is_dir():
@@ -45,6 +49,7 @@ def find_images(root: str=DATA_DIR):
 
     return paths, np.array(labels, dtype=np.int64)
 
+
 def extract_features(paths, hand_model_path=HAND_MODEL):
     # NaN rows preserve failures in their original positions.
     features = np.full((len(paths), 63), np.nan, dtype=np.float32)
@@ -65,15 +70,16 @@ def extract_features(paths, hand_model_path=HAND_MODEL):
 
     return features, failures
 
+
 def get_features_df(features, labels, paths):
     features_df = pd.DataFrame(features)
 
     dataset_labels = []
     users = []
     for p in paths:
-        splits = p.name.split('__')
+        splits = p.name.split("__")
         dataset_labels += [splits[0]]
-        if len(splits)>2:
+        if len(splits) > 2:
             users += [splits[1]]
         else:
             users += [""]
@@ -97,10 +103,12 @@ def get_features_df(features, labels, paths):
     features_df["letter"] = features_df["letter_index"].replace(INV_LABEL_MAP)
 
     # Dataset had users
-    features_df["had_user"] = (~features_df["user"].isna())
+    features_df["had_user"] = ~features_df["user"].isna()
 
     # Image size
-    features_df["image_shape"] = features_df["image_path"].apply(lambda x: mpImage.create_from_file(x).numpy_view().shape)
+    features_df["image_shape"] = features_df["image_path"].apply(
+        lambda x: mpImage.create_from_file(x).numpy_view().shape
+    )
     features_df["image_width"] = features_df["image_shape"].apply(lambda x: x[0])
     features_df["image_height"] = features_df["image_shape"].apply(lambda x: x[1])
 
@@ -114,9 +122,7 @@ def evaluate_pipeline(classifier, features, labels, name):
     predictions = np.full(len(labels), -1, dtype=np.int64)
 
     if usable.any():
-        predictions[usable] = classifier.predict(
-            features[usable]
-        ).astype(np.int64)
+        predictions[usable] = classifier.predict(features[usable]).astype(np.int64)
 
     print(f"\n{name}")
     print(f"Images: {len(labels)}")
@@ -124,9 +130,7 @@ def evaluate_pipeline(classifier, features, labels, name):
     print(f"Overall accuracy: {(predictions == labels).mean():.2%}")
 
     if usable.any():
-        accuracy = accuracy_score(
-            labels[usable], predictions[usable]
-        )
+        accuracy = accuracy_score(labels[usable], predictions[usable])
         print(f"Accuracy on detected hands: {accuracy:.2%}")
 
     return predictions
@@ -137,7 +141,7 @@ if __name__ == "__main__":
     landmarker = create_landmarker(
         hand_model_path="models/hand_landmarker_latest.task",
         min_hand_detection_confidence=0.1,
-        min_hand_presence_confidence=0.4
+        min_hand_presence_confidence=0.4,
     )
 
     paths, labels = find_images("data/dataset/D01_megadataset")

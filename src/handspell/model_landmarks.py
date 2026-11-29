@@ -2,6 +2,7 @@ from pathlib import Path, PosixPath
 from urllib.request import urlretrieve
 import numpy as np
 import os
+
 # from PIL import Image, ImageOps
 import joblib
 from xgboost import XGBClassifier
@@ -11,7 +12,6 @@ from matplotlib.figure import Figure
 from mediapipe import Image as mpImage, ImageFormat as mpImageFormat
 from mediapipe import tasks
 from mediapipe.tasks.python.vision.hand_landmarker import HandLandmarker as PythonHandLandmarker
-
 
 (0.1, 0.4)
 
@@ -29,21 +29,38 @@ MODEL_URL = (
 
 
 HAND_CONNECTIONS = [
-    (0, 1), (1, 2), (2, 3), (3, 4),          # thumb
-    (0, 5), (5, 6), (6, 7), (7, 8),          # index
-    (9, 10), (10, 11), (11, 12),             # middle
-    (13, 14), (14, 15), (15, 16),            # ring
-    (0, 17), (17, 18), (18, 19), (19, 20),   # pinky
-    (5, 9), (9, 13), (13, 17),               # palm
+    (0, 1),
+    (1, 2),
+    (2, 3),
+    (3, 4),  # thumb
+    (0, 5),
+    (5, 6),
+    (6, 7),
+    (7, 8),  # index
+    (9, 10),
+    (10, 11),
+    (11, 12),  # middle
+    (13, 14),
+    (14, 15),
+    (15, 16),  # ring
+    (0, 17),
+    (17, 18),
+    (18, 19),
+    (19, 20),  # pinky
+    (5, 9),
+    (9, 13),
+    (13, 17),  # palm
 ]
 
-def create_landmarker(hand_model_path: str=HAND_MODEL,
-                      num_hands: int=1,
-                      min_hand_detection_confidence: float=0.5,
-                      min_hand_presence_confidence: float=0.5,
-                      running_mode: tasks.vision.RunningMode=tasks.vision.RunningMode.IMAGE,
-                      download_if_needed: bool=True
-                      ) -> PythonHandLandmarker:
+
+def create_landmarker(
+    hand_model_path: str = HAND_MODEL,
+    num_hands: int = 1,
+    min_hand_detection_confidence: float = 0.5,
+    min_hand_presence_confidence: float = 0.5,
+    running_mode: tasks.vision.RunningMode = tasks.vision.RunningMode.IMAGE,
+    download_if_needed: bool = True,
+) -> PythonHandLandmarker:
     """Create instance of MediaPipe HandLandmarker.
     Starts with palm detection and if successful, 21 hand landmarks coordinates.
     """
@@ -56,9 +73,7 @@ def create_landmarker(hand_model_path: str=HAND_MODEL,
 
     # Configure MediaPipe HandLandmarker
     options = tasks.vision.HandLandmarkerOptions(
-        base_options=tasks.BaseOptions(
-            model_asset_path=hand_model_path
-        ),
+        base_options=tasks.BaseOptions(model_asset_path=hand_model_path),
         running_mode=running_mode,
         num_hands=num_hands,
         min_hand_detection_confidence=min_hand_detection_confidence,
@@ -69,8 +84,7 @@ def create_landmarker(hand_model_path: str=HAND_MODEL,
 
 
 def get_features(image_path: str, landmarker: PythonHandLandmarker):
-    """Get 21 hand landmarks coordinates from an image path.
-    """
+    """Get 21 hand landmarks coordinates from an image path."""
 
     image = mpImage.create_from_file(image_path)
     rgb_image = image.numpy_view()
@@ -81,8 +95,7 @@ def get_features(image_path: str, landmarker: PythonHandLandmarker):
         return None, None, None
 
     points = np.array(
-        [[point.x, point.y, point.z]
-         for point in result.hand_landmarks[0]],
+        [[point.x, point.y, point.z] for point in result.hand_landmarks[0]],
         dtype=np.float32,
     )
 
@@ -120,7 +133,6 @@ def plot_landmarks(rgb_image: np.array, landmarks: list) -> plt.figure:
     for a, b in HAND_CONNECTIONS:
         ax.plot([xs[a], xs[b]], [ys[a], ys[b]], color="white", linewidth=2)
     ax.scatter(xs, ys, s=20, c="cyan", zorder=3)
-
 
     ax.set_axis_off()
     return f
