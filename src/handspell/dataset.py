@@ -58,7 +58,7 @@ def add_image_to_dataset(image_path_src, letter, prefix, image_path_out):
     dst = os.path.join(letter_folder_out, name)
     if not os.path.exists(dst):
         os.makedirs(letter_folder_out, exist_ok=True)
-        copyfile(image_path_src, dst)
+        os.symlink(os.path.abspath(image_path_src), dst)
 
 
 def crawl_letter_dirs(root_path, prefix, out_path):
