@@ -1,15 +1,28 @@
-from pathlib import Path, PosixPath
-from urllib.request import urlretrieve
-import numpy as np
-import os
+"""Turn a hand photo into 63 landmark features with MediaPipe.
 
-# from PIL import Image, ImageOps
-import joblib
-from xgboost import XGBClassifier
-from xgboost.sklearn import XGBClassifier as sklearnXGBClassifier
+MediaPipe's HandLandmarker finds 21 points on the hand (wrist, knuckles,
+fingertips...). ``get_features`` makes their coordinates independent of where
+the hand is in the image and how big it is, so a classifier (XGBoost in the
+API) can predict the letter from them.
+
+Constants:
+    LETTERS: the 24 supported letters (A to Y, without J). A label is an index
+        into this string.
+    LABEL_MAP / INV_LABEL_MAP: letter to index, and index to letter.
+    HAND_CONNECTIONS: pairs of landmark indices to draw the hand skeleton.
+
+Environment variables:
+    HAND_LANDMARKER_PATH: path to the MediaPipe ``hand_landmarker.task`` model.
+        Read at import time, so it must be set before importing.
+"""
+
+import os
+from pathlib import Path
+from urllib.request import urlretrieve
+
 import matplotlib.pyplot as plt
-from matplotlib.figure import Figure
-from mediapipe import Image as mpImage, ImageFormat as mpImageFormat
+import numpy as np
+from mediapipe import Image as mpImage
 from mediapipe import tasks
 from mediapipe.tasks.python.vision.hand_landmarker import HandLandmarker as PythonHandLandmarker
 
@@ -61,8 +74,24 @@ def create_landmarker(
     running_mode: tasks.vision.RunningMode = tasks.vision.RunningMode.IMAGE,
     download_if_needed: bool = True,
 ) -> PythonHandLandmarker:
-    """Create instance of MediaPipe HandLandmarker.
-    Starts with palm detection and if successful, 21 hand landmarks coordinates.
+    """Create a MediaPipe HandLandmarker.
+
+    The landmarker first detects the palm and, if one is found, the
+    coordinates of 21 hand landmarks. It can be used as a context manager.
+
+    Args:
+        hand_model_path: Path to the ``.task`` model. Defaults to
+            ``HAND_LANDMARKER_PATH``.
+        num_hands: Maximum number of hands to detect.
+        min_hand_detection_confidence: Minimum palm detection score (0-1).
+        min_hand_presence_confidence: Minimum hand presence score (0-1).
+            Lower values find more hands, but also more false ones.
+        running_mode: MediaPipe running mode; ``IMAGE`` for single photos.
+        download_if_needed: If True and the model file is missing, download it
+            from ``MODEL_URL``.
+
+    Returns:
+        The MediaPipe ``HandLandmarker``.
     """
 
     if download_if_needed:
@@ -84,7 +113,28 @@ def create_landmarker(
 
 
 def get_features(image_path: str, landmarker: PythonHandLandmarker):
-    """Get 21 hand landmarks coordinates from an image path."""
+    """Detect the hand in an image and compute its 63 landmark features.
+
+    The 21 landmarks of the first hand found are converted to pixels, moved
+    so the wrist is at the origin, and divided by the distance between the
+    wrist and the middle finger knuckle (landmark 9). The features therefore
+    do not depend on the position or size of the hand in the image.
+
+    Args:
+        image_path: Path to the image.
+        landmarker: MediaPipe hand landmarker, see ``create_landmarker``.
+
+    Returns:
+        A tuple ``(features, landmarks, rgb_image)``:
+
+        - ``features``: float32 array of 63 values (21 points x (x, y, z)).
+        - ``landmarks``: the raw MediaPipe landmarks, with x and y between 0
+          and 1, e.g. for ``plot_landmarks``.
+        - ``rgb_image``: the image as an array.
+
+        ``(None, None, None)`` if no hand was found, or if the hand is too
+        small to normalise.
+    """
 
     image = mpImage.create_from_file(image_path)
     rgb_image = image.numpy_view()
@@ -119,7 +169,15 @@ def get_features(image_path: str, landmarker: PythonHandLandmarker):
 
 
 def plot_landmarks(rgb_image: np.array, landmarks: list) -> plt.figure:
-    # Plot
+    """Draw the hand skeleton over the image.
+
+    Args:
+        rgb_image: The image, as returned by ``get_features``.
+        landmarks: The 21 MediaPipe landmarks, as returned by ``get_features``.
+
+    Returns:
+        The matplotlib figure.
+    """
     img = rgb_image
     h, w = img.shape[:2]
 

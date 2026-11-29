@@ -1,5 +1,12 @@
-"""Functions used by the FastAPI api/main.py to perform ASL classification and
-support HandspellFE streamlit frontend.
+"""Functions used by the FastAPI app (``api/main.py``) to classify ASL letters.
+
+The API answers the HandspellFE Streamlit frontend. Classification has two
+steps: MediaPipe finds the 21 hand landmarks in the image, then an XGBoost
+classifier predicts the letter from the normalised landmark coordinates.
+
+Environment variables:
+    ASL_MODEL_LANDMARKS_PATH: path to the trained letter classifier saved with
+        joblib. Read at import time, so it must be set before importing.
 """
 
 import os
@@ -9,19 +16,36 @@ from xgboost.sklearn import XGBClassifier as sklearnXGBClassifier
 
 from handspell.model_landmarks import LETTERS, PythonHandLandmarker, get_features
 
-
 ASL_MODEL = os.environ["ASL_MODEL_LANDMARKS_PATH"]
 
 
 def load_asl_model(model_path: str = ASL_MODEL):
-    """Load previously trained and saved ASL classification model using joblib."""
+    """Load the trained ASL letter classifier saved with joblib.
+
+    Args:
+        model_path: Path to the joblib file. Defaults to
+            ``ASL_MODEL_LANDMARKS_PATH``.
+
+    Returns:
+        The classifier (an XGBoost ``XGBClassifier``), ready for ``predict_proba``.
+    """
     model = joblib.load(model_path)
     return model
 
 
 def predict_letter(scores: np.ndarray) -> dict:
-    """Get ASL model scores for each of the labels as well as letter with
-    highest score."""
+    """Turn the classifier's scores into a prediction.
+
+    Args:
+        scores: One probability per letter, in the order of ``LETTERS``.
+
+    Returns:
+        A dict with:
+
+        - ``letter`` (str): the letter with the highest score.
+        - ``confidence`` (float): the score of that letter.
+        - ``scores`` (list[float]): all scores, as a JSON-serialisable list.
+    """
 
     predicted_idx = int(np.argmax(scores))
 
@@ -37,13 +61,28 @@ def preprocess_and_predict_api(
     hand_landmarker_model: PythonHandLandmarker,
     letter_classification_model: sklearnXGBClassifier,
 ) -> dict:
-    """Predicts an ASL letter (not J or Z) from an image filepath.
-    Accepts jpg, png or jpeg files of any size.
-    Expects 'keras' model.
+    """Predict an ASL letter (not J or Z) from an image file.
+
+    Accepts jpg, jpeg or png files of any size.
+
+    Args:
+        image_path: Path to the image.
+        hand_landmarker_model: MediaPipe hand landmarker, see
+            ``model_landmarks.create_landmarker``.
+        letter_classification_model: Trained XGBoost classifier, see
+            ``load_asl_model``.
 
     Returns:
-     - Dictionary with the most probable letter and its probability
-     - Array with the probabilities for each of the letters
+        A dict with:
+
+        - ``letter`` (str): the predicted letter, or ``"NO HAND/SIGN"`` when no
+          usable hand was found.
+        - ``confidence`` (float | None): probability of the predicted letter.
+        - ``scores`` (list[float]): probability of each letter, in the order of
+          ``letters``. Empty when no hand was found.
+        - ``letters`` (list[str]): the 24 supported letters.
+        - ``landmarks``: the 21 MediaPipe landmarks (normalised x, y, z), to
+          draw the hand in the frontend. Empty when no hand was found.
     """
     default_result = {
         "letter": "NO HAND/SIGN",

@@ -1,7 +1,7 @@
 """
-    HandSpell API main module
-    This module provides the main FastAPI application for the HandSpell API.
-    It includes the endpoint for predicting letters from uploaded images.
+HandSpell API main module
+This module provides the main FastAPI application for the HandSpell API.
+It includes the endpoint for predicting letters from uploaded images.
 """
 
 from contextlib import asynccontextmanager
@@ -16,8 +16,6 @@ import joblib
 from fastapi import FastAPI, Request, UploadFile, File, HTTPException
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
-
-
 
 
 from handspell.model_landmarks import create_landmarker
@@ -117,8 +115,10 @@ def letter_to_image(request: Request, letter: str) -> FileResponse:
 
         raise HTTPException(
             status_code=404,
-            detail=("Pumba does not recognize J and Z since these letters "
-                    "require motion, multiple letters or numbers :D")
+            detail=(
+                "Pumba does not recognize J and Z since these letters "
+                "require motion, multiple letters or numbers :D"
+            ),
         )
 
     # Get the image path depending on the letter
@@ -129,8 +129,10 @@ def letter_to_image(request: Request, letter: str) -> FileResponse:
 
         raise HTTPException(
             status_code=404,
-            detail=("Pumba does not recognize J and Z since these letters"
-                    "require motion, multiple letters or numbers :D")
+            detail=(
+                "Pumba does not recognize J and Z since these letters"
+                "require motion, multiple letters or numbers :D"
+            ),
         )
 
     image = FileResponse(path_result)

@@ -1,17 +1,21 @@
-from pathlib import Path, PosixPath
-from urllib.request import urlretrieve
+"""Extract landmark features for a whole dataset, to train the letter classifier.
+
+``find_images`` lists the images of a dataset with a folder per letter,
+``extract_features`` runs MediaPipe on each, and ``get_features_df`` builds a
+DataFrame with the features and the image metadata, ready for training.
+
+Running this module saves the features of ``data/dataset/D01_megadataset`` to
+``data/preprocessed/``. Paths are relative, so run it from the repository root::
+
+    python -m handspell.model_landmarks_training
+"""
+
+from pathlib import Path
 import numpy as np
-from mediapipe import Image as mpImage, ImageFormat as mpImageFormat
-from mediapipe import tasks
-from mediapipe.tasks.python.vision.hand_landmarker import HandLandmarker as PythonHandLandmarker
-import os
+from mediapipe import Image as mpImage
 import pandas as pd
-from PIL import Image, ImageOps
-from joblib import load
-from xgboost import XGBClassifier
-from xgboost.sklearn import XGBClassifier as sklearnXGBClassifier
 from tqdm.auto import tqdm
-from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import accuracy_score
 
 from handspell.model_landmarks import (
     HAND_MODEL,
@@ -24,6 +28,23 @@ from handspell.model_landmarks import (
 DATA_DIR = "../data/dataset/D01_megadataset"
 
 def find_images(root: str = DATA_DIR):
+    """List the images of a dataset and their labels.
+
+    Searches ``root`` recursively for jpg, jpeg and png files. An image's label
+    is the name of its folder, if that is one of the 24 supported letters;
+    other images are skipped.
+
+    Args:
+        root: Dataset folder, with one subfolder per letter.
+
+    Returns:
+        A tuple ``(paths, labels)``: a sorted list of ``Path`` and an int64
+        array of label indices (see ``LABEL_MAP``).
+
+    Raises:
+        FileNotFoundError: If ``root`` is not a folder.
+        ValueError: If no image was found in a letter folder.
+    """
     root = Path(root)
 
     if not root.is_dir():
@@ -51,6 +72,20 @@ def find_images(root: str = DATA_DIR):
 
 
 def extract_features(paths, hand_model_path=HAND_MODEL):
+    """Compute the 63 landmark features of each image, with a progress bar.
+
+    Args:
+        paths: Image paths, e.g. from ``find_images``.
+        hand_model_path: Path to the MediaPipe ``.task`` model.
+
+    Returns:
+        A tuple ``(features, failures)``:
+
+        - ``features``: float32 array of shape ``(len(paths), 63)``, in the
+          same order as ``paths``. Rows of images without a usable hand are
+          NaN.
+        - ``failures``: list of ``(path, reason)`` for those images.
+    """
     # NaN rows preserve failures in their original positions.
     features = np.full((len(paths), 63), np.nan, dtype=np.float32)
     failures = []
@@ -72,6 +107,23 @@ def extract_features(paths, hand_model_path=HAND_MODEL):
 
 
 def get_features_df(features, labels, paths):
+    """Combine features, labels and image metadata in one DataFrame.
+
+    The source dataset and person are read from the file names written by
+    ``dataset.add_image_to_dataset``
+    (``<dataset>[__<user>]__<LETTER>__<file name>``).
+
+    Args:
+        features: Array of shape ``(n, 63)``, from ``extract_features``.
+        labels: Array of ``n`` label indices, from ``find_images``.
+        paths: The ``n`` image paths, from ``find_images``.
+
+    Returns:
+        A DataFrame with one row per image: the 63 feature columns, then
+        ``letter_index``, ``dataset``, ``user`` (empty if unknown),
+        ``image_path``, ``no_hand``, ``letter``, ``had_user``,
+        ``image_shape``, ``image_width`` and ``image_height``.
+    """
     features_df = pd.DataFrame(features)
 
     dataset_labels = []
@@ -116,6 +168,20 @@ def get_features_df(features, labels, paths):
 
 
 def evaluate_pipeline(classifier, features, labels, name):
+    """Predict the letters of a set of images and print the accuracy.
+
+    Images without a usable hand get the prediction -1, which always counts as
+    wrong in the overall accuracy.
+
+    Args:
+        classifier: Trained classifier with a ``predict`` method.
+        features: Array of shape ``(n, 63)``; NaN rows have no usable hand.
+        labels: Array of ``n`` true label indices.
+        name: Title printed above the results, e.g. ``"Test"``.
+
+    Returns:
+        Int64 array of ``n`` predicted label indices (-1 for no hand).
+    """
     usable = np.isfinite(features).all(axis=1)
 
     # -1 means no prediction; always incorrect for our letter labels.

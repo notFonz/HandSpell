@@ -1,3 +1,18 @@
+"""Merge raw datasets into one training dataset with a folder per letter.
+
+Images are copied to ``<datasets_folder>/<dataset label>/<LETTER>/`` and renamed
+``<original dataset>[__<user>]__<LETTER>__<file name>``, so the source dataset
+and person of each image can be read back from its name (see
+``model_landmarks_training.get_features_df``). Only the 24 supported letters
+are kept.
+
+Running this module builds ``data/dataset/D01_megadataset`` from the A03, A04,
+B01 and B02 raw datasets. Paths are relative, so run it from the repository
+root::
+
+    python -m handspell.dataset
+"""
+
 from enum import Enum
 import os
 from shutil import copyfile
@@ -5,7 +20,11 @@ import re
 
 
 class LabelMode(Enum):
+    """Where to read an image's label from in a raw dataset."""
+
+    #: The label is the name of the folder containing the image (``A/img.jpg``).
     FROM_SUBFOLDER = 1
+    #: The label is the first character of the file name (``A123.jpg``).
     FROM_FILE_FIRST_LETTER = 2
 
 
@@ -14,7 +33,18 @@ IMG_EXT = (".jpg", ".jpeg", ".png")
 
 
 def add_image_to_dataset(image_path_src, letter, prefix, image_path_out):
-    """Copy one image into OUT/<LETTER>/<prefix>_<filename>."""
+    """Copy one image to ``<image_path_out>/<LETTER>/<prefix>__<LETTER>__<file name>``.
+
+    Spaces in the file name become underscores. Nothing is copied if the
+    letter is not supported (J, Z, digits...), the file is empty, or the
+    destination already exists.
+
+    Args:
+        image_path_src: Path to the source image.
+        letter: Label of the image, in upper or lower case.
+        prefix: Source dataset (and user) prefix of the new file name.
+        image_path_out: Root folder of the merged dataset.
+    """
     letter = letter.upper()
     if letter not in LETTERS:
         return
@@ -32,7 +62,19 @@ def add_image_to_dataset(image_path_src, letter, prefix, image_path_out):
 
 
 def crawl_letter_dirs(root_path, prefix, out_path):
-    """Copy images from a folder whose subfolders are single letters (A, b, ...)."""
+    """Copy the images of a folder whose subfolders are single letters (A, b, ...).
+
+    Subfolders whose name is longer than one character are skipped.
+
+    Args:
+        root_path: Folder with one subfolder per letter.
+        prefix: Prefix of the new file names, see ``add_image_to_dataset``.
+        out_path: Root folder of the merged dataset.
+
+    Returns:
+        ``{prefix: number of images found}``. Images skipped by
+        ``add_image_to_dataset`` are counted too.
+    """
 
     counts = {}
     for d in sorted(os.listdir(root_path)):
@@ -51,7 +93,18 @@ def crawl_letter_dirs(root_path, prefix, out_path):
 
 
 def crawl_flat_folder(in_path, prefix, out_path):
-    # Letter is first character of the file name
+    """Copy the images of a flat folder whose file names are a letter then digits.
+
+    For example ``A123.jpg``; other files are skipped.
+
+    Args:
+        in_path: Folder containing the images.
+        prefix: Prefix of the new file names, see ``add_image_to_dataset``.
+        out_path: Root folder of the merged dataset.
+
+    Returns:
+        ``{prefix: number of images found}``.
+    """
     counts = {}
     for f in os.listdir(in_path):
         m = re.match(r"([A-Za-z])\d+", f)
@@ -71,7 +124,22 @@ def create_or_add_to_dataset(
     user_folders=False,
     label_mode=LabelMode.FROM_SUBFOLDER,
 ):
+    """Copy the images of one raw dataset into a merged dataset.
 
+    Args:
+        original_data_label: Name of the raw dataset, used as file name prefix
+            (e.g. ``"A03_kaggle_asl"``).
+        dataset_label: Name of the merged dataset (e.g. ``"D01_megadataset"``).
+        raw_data_folder_path: Folder containing the raw images.
+        datasets_folder: Folder where the merged datasets live.
+        user_folders: If True, ``raw_data_folder_path`` holds one subfolder per
+            person, and the person is added to the file name prefix.
+        label_mode: Where to read the labels from, see ``LabelMode``.
+
+    Returns:
+        ``{prefix: number of images found}``, with one prefix per person when
+        ``user_folders`` is True.
+    """
     out_folder = os.path.join(datasets_folder, dataset_label)
     print(f"Dataset folder: {out_folder}")
     os.makedirs(out_folder, exist_ok=True)

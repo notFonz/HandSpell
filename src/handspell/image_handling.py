@@ -1,14 +1,30 @@
+"""Open images and plot them, alone or as a grid of examples per letter."""
+
+import os
+
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 from matplotlib.axes import Axes
 from PIL import Image, ImageOps
 import numpy as np
-import os
 
 from handspell.utils import INDEX_TO_LETTER
 
 
 def open_image_from_path(image_path: str, exif_transpose=True) -> Image:
+    """Open an image and get its size and number of channels.
+
+    Args:
+        image_path: Path to the image.
+        exif_transpose: If True, rotate or mirror the image as its EXIF data
+            says, so it is shown the way the camera took it. Prints a message
+            when this changes the image size.
+
+    Returns:
+        A tuple ``(image, image_array, properties)``: the PIL image, the same
+        image as a numpy array, and a dict with the keys ``height``, ``width``
+        and ``channels`` (1 for greyscale).
+    """
     img = Image.open(image_path)
 
     # EXIF information indicates if image was rotated or mirrored
@@ -35,6 +51,18 @@ def open_image_from_path(image_path: str, exif_transpose=True) -> Image:
 
 
 def plot_image_in_ax(image_arr: np.array, ax, channels=3, min_value=0, max_value=255):
+    """Draw an image in an existing matplotlib axis, without axis lines or ticks.
+
+    Args:
+        image_arr: The image as an array.
+        ax: The matplotlib axis to draw in.
+        channels: Number of channels; 1 draws the image in greyscale.
+        min_value: Pixel value shown as black.
+        max_value: Pixel value shown as white (use 1 for normalised images).
+
+    Returns:
+        The axis.
+    """
     cmap = None
     if channels == 1:
         cmap = "gray"
@@ -47,7 +75,19 @@ def plot_image_in_ax(image_arr: np.array, ax, channels=3, min_value=0, max_value
 def plot_image(
     image_arr: np.array, min_value=0, max_value=255, scale=1, dpi=100
 ) -> tuple[Figure, Axes]:
-    """Barebones plotting of one image, no padding."""
+    """Plot one image alone, with no padding, so the figure is the image.
+
+    Args:
+        image_arr: The image as an array, ``(height, width)`` or
+            ``(height, width, channels)``.
+        min_value: Pixel value shown as black.
+        max_value: Pixel value shown as white.
+        scale: Each pixel becomes a ``scale`` x ``scale`` block in the figure.
+        dpi: Resolution of the figure.
+
+    Returns:
+        A tuple ``(figure, axis)``.
+    """
 
     if len(image_arr.shape) > 2:
         h, w, c = image_arr.shape
@@ -71,7 +111,24 @@ def plot_image(
 def plot_example_images(
     dataset_infos_df, path_prefix="", n_examples=5, figsize=(28, 10), debug=False
 ):
+    """Plot random example images of each letter, as a grid with a column per letter.
 
+    The 26 letters (A to Z) are split over two figures of 13 columns each. A
+    letter with fewer images than rows leaves the remaining cells empty.
+
+    Args:
+        dataset_infos_df: Image infos of a dataset, as saved in
+            ``dataset_infos.csv``. Needs the columns ``label``,
+            ``image_path`` and ``channels``.
+        path_prefix: Prefix added to every ``image_path``, e.g. ``".."`` when
+            running from ``notebooks/``.
+        n_examples: Number of rows, i.e. examples per letter.
+        figsize: Size of each figure.
+        debug: If True, print which image goes in which cell.
+
+    Returns:
+        A tuple ``(figure_a_to_m, figure_n_to_z)``.
+    """
     n_letters = len(INDEX_TO_LETTER.keys())
 
     # First half

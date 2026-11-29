@@ -1,3 +1,9 @@
+"""Evaluate the landmarks-based letter classifier on one data split.
+
+Prints accuracy figures, and optionally classification reports and confusion
+matrices, both over all images and over the images where a hand was detected.
+"""
+
 import numpy as np
 import pandas as pd
 from sklearn.metrics import classification_report
@@ -13,8 +19,29 @@ def model_evaluation(
     include_reports: bool = False,
     include_confusion_matrix: bool = False,
 ):
-    # Requires a feature_df with a boolean column names data_split,
-    #  indicating if the row was used in that particular split
+    """Print evaluation metrics for one split and optionally plot confusion matrices.
+
+    Metrics are computed twice: over every image of the split ("overall"), and
+    only over the images where MediaPipe detected a hand ("detected hands").
+
+    Args:
+        features_df: One row per image. Must contain the columns:
+
+            - ``<data_split>`` (bool): whether the row belongs to this split.
+            - ``no_hand`` (bool): whether no hand was detected in the image.
+            - ``letter_index`` (int): true label, an index into ``LETTERS``.
+            - ``y_pred`` (int): predicted label. Index 24 stands for "NO HAND".
+        data_split: Name of the boolean split column to evaluate, e.g.
+            ``"train"``, ``"val"`` or ``"test"``.
+        include_reports: If True, also print scikit-learn classification
+            reports (precision, recall, F1 per letter).
+        include_confusion_matrix: If True, also build the two confusion
+            matrix figures.
+
+    Returns:
+        A tuple ``(overall_figure, detected_hands_figure)`` of matplotlib
+        figures, or ``(None, None)`` if ``include_confusion_matrix`` is False.
+    """
     name = data_split
     no_hand_bool = features_df.loc[features_df[name]]["no_hand"]
     y_true = features_df.loc[features_df[name], "letter_index"]

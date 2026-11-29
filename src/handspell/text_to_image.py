@@ -1,15 +1,31 @@
+"""Map letters to their ASL reference images, to show how each letter is signed.
+
+The reference images live in ``data/mapping/ASL Letter Reference`` and are named
+after their letter (``A.jpg``, ``B.jpg``, ...).
+"""
+
 import os
 from pathlib import Path
 
-# Assign root and images parent folder paths to variables
-
+# Repository root and folder of the ASL reference images
 ROOT_PATH = Path(__file__).resolve().parents[2]
 
 IMAGES_DIR = ROOT_PATH / "data" / "mapping" / "ASL Letter Reference"
 
 
 def text_to_image_dict(path):
-    """Function to create a dictionary with letters as keys and image paths as values"""
+    """Map each supported letter to the path of its reference image.
+
+    Every ``<LETTER>.jpg`` file in ``path`` is kept if its letter is one of the
+    24 supported letters (A to Y, without J). Other files are skipped with a
+    printed warning.
+
+    Args:
+        path: Folder of the reference images, usually ``IMAGES_DIR``.
+
+    Returns:
+        A dict mapping an upper-case letter to its image path.
+    """
 
     # Assign an empty dict to our mapping dictionary and assign the alphabet (No J and Z) to a list
     mappingdict = {}
@@ -64,7 +80,15 @@ def text_to_image_dict(path):
 
 
 def text_to_image_path(letter: str, mappingdict: dict):
-    """Function to get assigned value (path) of the letter in the mapping dictionary"""
+    """Get the reference image path of a letter.
+
+    Args:
+        letter: The letter, in upper or lower case.
+        mappingdict: Mapping built by ``text_to_image_dict``.
+
+    Returns:
+        The image path, or None if the letter has no image (e.g. J or Z).
+    """
 
     return mappingdict.get(letter.upper())
 

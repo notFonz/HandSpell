@@ -1,9 +1,15 @@
-"""May be outdated: Letter to Index mapping in the first dataset we considered (A01)
-and functions to get labels from folder names and remove labels we do not consider.
+"""Letter/index mappings of the first dataset we used (A01), and label helpers.
+
+May be outdated. ``LETTER_TO_INDEX`` covers all 26 letters (A=0 ... Z=25), as in
+Sign Language MNIST, while the landmarks model uses the 24-letter
+``model_landmarks.LETTERS`` instead (no J or Z, so K is 9, not 10).
+
+The other functions list labelled images from folders and drop the labels we
+do not classify.
 """
+
 import os
 import pandas as pd
-
 
 LETTER_TO_INDEX = {
     "A": 0,
@@ -37,11 +43,19 @@ LETTER_TO_INDEX = {
 INDEX_TO_LETTER = {v: k for k, v in LETTER_TO_INDEX.items()}
 
 
-
-
 def get_labels_images(path: str):
-    """Function to transform each path containing folders with images to
-    DataFrames, also added if statement so depth images dont get added"""
+    """List the images of a folder whose subfolders are labels.
+
+    Files that are not in a subfolder, and images whose name starts with
+    ``depth`` (depth maps), are skipped.
+
+    Args:
+        path: Folder with one subfolder per label (a, b, c, ...).
+
+    Returns:
+        A DataFrame with the columns ``labels`` (upper case) and ``images``
+        (image paths).
+    """
 
     # Assign empty lists to variables, labels (a to x) and images
     labels = []
@@ -77,7 +91,14 @@ def get_labels_images(path: str):
 
 
 def sort_values_df(list_of_dfs: list):
-    """Function to sort values by labels on each DataFrame of a list of DataFrames"""
+    """Sort each DataFrame by its ``labels`` column, in place, and reset its index.
+
+    Args:
+        list_of_dfs: DataFrames from ``get_labels_images``.
+
+    Returns:
+        The same list, whose DataFrames are now sorted.
+    """
 
     for df in list_of_dfs:
 
@@ -88,7 +109,14 @@ def sort_values_df(list_of_dfs: list):
 
 
 def drop_unwanted_df(df: pd.DataFrame):
-    """Function to drop rows that contain unwanted values, J, Z, _ and numbers in our case"""
+    """Drop the rows whose label we do not classify: J, Z, ``_`` and digits.
+
+    Args:
+        df: DataFrame with a ``labels`` column, from ``get_labels_images``.
+
+    Returns:
+        A new DataFrame without those rows, with a fresh index.
+    """
 
     numbers = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
 
