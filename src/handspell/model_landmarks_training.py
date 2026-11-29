@@ -13,6 +13,7 @@ Running this module saves the features of ``data/dataset/D01_megadataset`` to
 from pathlib import Path
 import numpy as np
 from mediapipe import Image as mpImage
+from sqlalchemy import create_engine
 import pandas as pd
 from tqdm.auto import tqdm
 from sklearn.metrics import accuracy_score
@@ -214,6 +215,14 @@ def main():
     features_df = get_features_df(features, labels, paths)
 
     features_df.to_csv("data/preprocessed/handlandmarks_d01megadataset.csv")
+
+    # Save to SQLite database
+    sqlite_engine = create_engine(
+        "sqlite:///data/preprocessed/handlandmarks_d01megadataset.db"
+    )
+
+    features_df.to_sql("hand_landmarks", sqlite_engine, if_exists="replace",
+                       index=False)
 
 
 if __name__ == "__main__":
