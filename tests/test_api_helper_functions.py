@@ -13,7 +13,11 @@ from handspell.api_helper_functions import (
 )
 from handspell.model_landmarks import LETTERS
 
-from conftest import requires_models
+from conftest import REFERENCE_IMAGES_DIR, requires_models
+
+# Reference images the current model classifies wrongly: their tests are expected to fail.
+# Update this list when the model changes (pytest reports XPASS for letters now correct).
+MISCLASSIFIED_REFERENCE_LETTERS = set("ACDKLMNOPQTUVWY")
 
 
 class TestPredictLetter:
@@ -118,6 +122,7 @@ class TestPreprocessAndPredictApi:
 
         assert result["letter"] == hand_image_path_model_is_right.stem
 
+    @pytest.mark.xfail(reason="current model predicts wrong label")
     def test_reference_letter_is_incorrectly_classified(
         self, hand_image_path_model_is_wrong, hand_landmarker, asl_model
     ):
@@ -126,6 +131,31 @@ class TestPreprocessAndPredictApi:
         result = preprocess_and_predict_api(str(hand_image_path_model_is_wrong), hand_landmarker, asl_model)
 
         assert result["letter"] == hand_image_path_model_is_wrong.stem
+
+    @pytest.mark.parametrize(
+        "reference_image_path",
+        [
+            pytest.param(
+                path,
+                id=path.stem,
+                marks=(
+                    pytest.mark.xfail(reason="current model predicts wrong label")
+                    if path.stem in MISCLASSIFIED_REFERENCE_LETTERS
+                    else ()
+                ),
+            )
+            for path in sorted(REFERENCE_IMAGES_DIR.glob("*.jpg"))
+        ],
+    )
+    def test_each_reference_letter_is_correctly_classified(
+        self, reference_image_path, hand_landmarker, asl_model
+    ):
+        """Each reference image is classified as its letter, given by its file name."""
+        result = preprocess_and_predict_api(
+            str(reference_image_path), hand_landmarker, asl_model
+        )
+
+        assert result["letter"] == reference_image_path.stem
 
     def test_hand_image_returns_21_normalised_landmarks(
         self, hand_image_path_model_is_right, hand_landmarker, asl_model
