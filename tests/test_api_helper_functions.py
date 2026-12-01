@@ -99,6 +99,7 @@ class TestLoadAslModel:
 class TestPreprocessAndPredictApi:
     """``preprocess_and_predict_api`` is what ``/predict`` returns."""
 
+    # Hand Landmark detection
     def test_hand_image_gives_a_prediction(self, hand_image_path_model_is_right, hand_landmarker, asl_model):
         """A hand photo gives a supported letter, with consistent scores and confidence.
 
@@ -113,31 +114,6 @@ class TestPreprocessAndPredictApi:
         assert math.fsum(result["scores"]) == pytest.approx(1.0, abs=1e-5)
         assert result["confidence"] == pytest.approx(max(result["scores"]))
         assert result["scores"][LETTERS.index(result["letter"])] == result["confidence"]
-
-    @pytest.mark.parametrize(
-        "reference_image_path",
-        [
-            pytest.param(
-                path,
-                id=path.stem,
-                marks=(
-                    pytest.mark.xfail(reason="current model predicts wrong label")
-                    if path.stem in MISCLASSIFIED_REFERENCE_LETTERS
-                    else ()
-                ),
-            )
-            for path in sorted(REFERENCE_IMAGES_DIR.glob("*.jpg"))
-        ],
-    )
-    def test_each_reference_letter_is_correctly_classified(
-        self, reference_image_path, hand_landmarker, asl_model
-    ):
-        """Each reference image is classified as its letter, given by its file name."""
-        result = preprocess_and_predict_api(
-            str(reference_image_path), hand_landmarker, asl_model
-        )
-
-        assert result["letter"] == reference_image_path.stem
 
     def test_hand_image_returns_21_normalised_landmarks(
         self, hand_image_path_model_is_right, hand_landmarker, asl_model
@@ -188,3 +164,29 @@ class TestPreprocessAndPredictApi:
 
         assert result["letter"] == "NO HAND/SIGN"
         assert result["landmarks"] == []
+
+    @pytest.mark.parametrize(
+        "reference_image_path",
+        [
+            pytest.param(
+                path,
+                id=path.stem,
+                marks=(
+                    pytest.mark.xfail(reason="current model predicts wrong label")
+                    if path.stem in MISCLASSIFIED_REFERENCE_LETTERS
+                    else ()
+                ),
+            )
+            for path in sorted(REFERENCE_IMAGES_DIR.glob("*.jpg"))
+        ],
+    )
+
+    def test_each_reference_letter_is_correctly_classified(
+        self, reference_image_path, hand_landmarker, asl_model
+    ):
+        """Each reference image is classified as its letter, given by its file name."""
+        result = preprocess_and_predict_api(
+            str(reference_image_path), hand_landmarker, asl_model
+        )
+
+        assert result["letter"] == reference_image_path.stem

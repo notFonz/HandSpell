@@ -133,3 +133,6 @@ cloud_logs:
 		--project $(GCP_PROJECT) \
 		--region $(GCP_REGION) \
 		--limit 100
+
+test:
+	uv run pytest
