@@ -120,6 +120,7 @@ def create_or_add_to_dataset(
     original_data_label: str,
     dataset_label: str,
     raw_data_folder_path: str,
+    *,
     datasets_folder="data/dataset",
     user_folders=False,
     label_mode=LabelMode.FROM_SUBFOLDER,

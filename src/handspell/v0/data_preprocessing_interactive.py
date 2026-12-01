@@ -8,7 +8,7 @@ import tkinter as tk
 import os
 from pathlib import Path
 
-from handspell.data_preprocessing import preprocessing_dataset
+from handspell.v0.data_preprocessing import preprocessing_dataset
 
 
 def preprocessing_dataset_interactive(output_size=64):

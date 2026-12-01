@@ -20,7 +20,7 @@ import pandas as pd
 # tensorflow.keras is a lazy alias that works at runtime but pylint cannot resolve.
 from tensorflow.keras.utils import save_img  # pylint: disable=import-error,no-name-in-module
 
-from handspell.utils import INDEX_TO_LETTER
+from handspell.utils import INDEX_TO_LETTER_MNIST
 from handspell.dataset import IMG_EXT, LabelMode
 from handspell.image_handling import open_image_from_path
 
@@ -130,7 +130,7 @@ def save_as_images_a01(dataset_label: str = A01_LABEL):
     train_df = pd.read_csv(f"data/raw_data/{dataset_label}/sign_mnist_train.csv")
     train_samples = []
     for i, r in train_df.iterrows():
-        letter = INDEX_TO_LETTER[r["label"]]
+        letter = INDEX_TO_LETTER_MNIST[r["label"]]
         img_2828 = get_image_from_row_a01(r, plot=False)
 
         letter_folder = A01_IMAGE_PATH.format(dataset_label=dataset_label, letter=letter)
@@ -145,7 +145,7 @@ def save_as_images_a01(dataset_label: str = A01_LABEL):
     test_df = pd.read_csv(f"data/raw_data/{dataset_label}/sign_mnist_test.csv")
     test_samples = []
     for i, r in test_df.iterrows():
-        letter = INDEX_TO_LETTER[r["label"]]
+        letter = INDEX_TO_LETTER_MNIST[r["label"]]
         img_2828 = get_image_from_row_a01(r, plot=False)
 
         letter_folder = A01_IMAGE_PATH.format(
@@ -295,6 +295,7 @@ def crawl_dataset(
     original_data_label: str,
     raw_data_folder_path: str,
     user_folders: bool = False,
+    *,
     label_mode: LabelMode = LabelMode.FROM_SUBFOLDER,
     save_path: str = "",
     add_infos: dict = None,

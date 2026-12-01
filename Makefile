@@ -159,11 +159,11 @@ test:
 
 # This refactors the code by black's standards
 black:
-	uv run black -l 100 src/handspell api/
+	uv run black src/handspell api/
 
 # This check the differences proposed by black
 black_diff:
-	uv run black -l 100 --diff src/handspell api/
+	uv run black --diff src/handspell api/
 
 # Runs pylint check if code is according to standards
 pylint:

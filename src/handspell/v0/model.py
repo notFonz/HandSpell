@@ -33,7 +33,10 @@ from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau
 # pylint: enable=import-error,no-name-in-module
 from sklearn.model_selection import train_test_split
 
-from handspell.data_preprocessing import load_model as preprocessing_load_model, image_preprocessing
+from handspell.v0.data_preprocessing import (
+    load_model as preprocessing_load_model,
+    image_preprocessing,
+)
 
 MODEL_PATH = os.environ["LETTER_CLASSIFICATION_MODEL_PATH"]
 

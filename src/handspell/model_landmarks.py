@@ -26,8 +26,6 @@ from mediapipe import Image as mpImage
 from mediapipe import tasks
 from mediapipe.tasks.python.vision.hand_landmarker import HandLandmarker as PythonHandLandmarker
 
-(0.1, 0.4)
-
 LETTERS = "ABCDEFGHIKLMNOPQRSTUVWXY"
 LABEL_MAP = {letter: index for index, letter in enumerate(LETTERS)}
 INV_LABEL_MAP = {index: letter for index, letter in enumerate(LETTERS)}
@@ -71,6 +69,7 @@ def create_landmarker(
     num_hands: int = 1,
     min_hand_detection_confidence: float = 0.5,
     min_hand_presence_confidence: float = 0.5,
+    *,
     running_mode: tasks.vision.RunningMode = tasks.vision.RunningMode.IMAGE,
     download_if_needed: bool = True,
 ) -> PythonHandLandmarker:

@@ -111,3 +111,8 @@ explicit = true
 testpaths = ["tests"]
 # The repository root holds the `api` package, which isn't installed.
 pythonpath = ["."]
+
+[tool.pylint.format]
+max-line-length = 100
+[tool.pylint.design]
+max-args = 6  # Allow functions to receive 6 inputs without raising an error

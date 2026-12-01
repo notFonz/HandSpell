@@ -11,7 +11,7 @@ do not classify.
 import os
 import pandas as pd
 
-LETTER_TO_INDEX = {
+LETTER_TO_INDEX_MNIST = {
     "A": 0,
     "B": 1,
     "C": 2,
@@ -40,7 +40,7 @@ LETTER_TO_INDEX = {
     "Z": 25,
 }
 
-INDEX_TO_LETTER = {v: k for k, v in LETTER_TO_INDEX.items()}
+INDEX_TO_LETTER_MNIST = {v: k for k, v in LETTER_TO_INDEX_MNIST.items()}
 
 
 def get_labels_images(path: str):

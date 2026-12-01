@@ -8,7 +8,7 @@ from matplotlib.axes import Axes
 from PIL import Image, ImageOps
 import numpy as np
 
-from handspell.utils import INDEX_TO_LETTER
+from handspell.utils import INDEX_TO_LETTER_MNIST
 
 
 def open_image_from_path(image_path: str, exif_transpose=True) -> Image:
@@ -129,7 +129,7 @@ def plot_example_images(
     Returns:
         A tuple ``(figure_a_to_m, figure_n_to_z)``.
     """
-    n_letters = len(INDEX_TO_LETTER.keys())
+    n_letters = len(INDEX_TO_LETTER_MNIST.keys())
 
     # First half
     half_i = int(n_letters / 2)
@@ -138,7 +138,7 @@ def plot_example_images(
     f2, axs2 = plt.subplots(n_examples, half_i, figsize=figsize)
     f2.subplots_adjust(left=0.15, right=0.85, top=0.8, bottom=0, wspace=0.05, hspace=0.01)
 
-    for i, letter in INDEX_TO_LETTER.items():
+    for i, letter in INDEX_TO_LETTER_MNIST.items():
         letter_bool = dataset_infos_df["label"] == letter
         n_images_letter = letter_bool.sum()
 
