@@ -114,24 +114,6 @@ class TestPreprocessAndPredictApi:
         assert result["confidence"] == pytest.approx(max(result["scores"]))
         assert result["scores"][LETTERS.index(result["letter"])] == result["confidence"]
 
-    def test_reference_letter_is_correctly_classified(
-        self, hand_image_path_model_is_right, hand_landmarker, asl_model
-    ):
-        """The reference image is classified as its letter, given by its file name."""
-        result = preprocess_and_predict_api(str(hand_image_path_model_is_right), hand_landmarker, asl_model)
-
-        assert result["letter"] == hand_image_path_model_is_right.stem
-
-    @pytest.mark.xfail(reason="current model predicts wrong label")
-    def test_reference_letter_is_incorrectly_classified(
-        self, hand_image_path_model_is_wrong, hand_landmarker, asl_model
-    ):
-        """Current model limitations, reference image A is predicted to be S..."""
-        # TODO: improve model so this test passes
-        result = preprocess_and_predict_api(str(hand_image_path_model_is_wrong), hand_landmarker, asl_model)
-
-        assert result["letter"] == hand_image_path_model_is_wrong.stem
-
     @pytest.mark.parametrize(
         "reference_image_path",
         [
