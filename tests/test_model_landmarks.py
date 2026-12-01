@@ -38,9 +38,9 @@ def test_create_landmarker_without_download(tmp_path):
 class TestGetFeatures:
     """``get_features`` makes the classifier's input from an image."""
 
-    def test_hand_image_gives_63_features(self, hand_image_path, hand_landmarker):
+    def test_hand_image_gives_63_features(self, hand_image_path_model_is_right, hand_landmarker):
         """A hand photo gives 63 finite float32 features, 21 landmarks and the image."""
-        features, landmarks, rgb_image = get_features(str(hand_image_path), hand_landmarker)
+        features, landmarks, rgb_image = get_features(str(hand_image_path_model_is_right), hand_landmarker)
 
         assert features.shape == (63,)
         assert features.dtype == np.float32
@@ -48,9 +48,9 @@ class TestGetFeatures:
         assert len(landmarks) == 21
         assert rgb_image.ndim == 3
 
-    def test_features_are_relative_to_wrist_and_scaled(self, hand_image_path, hand_landmarker):
+    def test_features_are_relative_to_wrist_and_scaled(self, hand_image_path_model_is_right, hand_landmarker):
         """Features don't depend on the hand's position or size in the image."""
-        features, _, _ = get_features(str(hand_image_path), hand_landmarker)
+        features, _, _ = get_features(str(hand_image_path_model_is_right), hand_landmarker)
         points = features.reshape(21, 3)
 
         # The wrist is the origin and the middle finger knuckle is at distance 1.

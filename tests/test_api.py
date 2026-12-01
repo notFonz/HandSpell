@@ -43,9 +43,9 @@ def test_root(client):
 class TestPredict:
     """``POST /predict`` classifies an uploaded image."""
 
-    def test_hand_image(self, client, hand_image_path):
+    def test_hand_image(self, client, hand_image_path_model_is_right):
         """A hand photo gives a letter, its scores and 21 landmarks as JSON."""
-        response = client.post("/predict", files=_upload(hand_image_path))
+        response = client.post("/predict", files=_upload(hand_image_path_model_is_right))
 
         assert response.status_code == 200
         result = response.json()
@@ -91,11 +91,11 @@ class TestSign:
 class TestDevEndpoints:
     """Enabled in tests by ``ENABLE_DEV_ENDPOINTS=1`` (set in ``conftest.py``)."""
 
-    def test_predict_and_save_temp_then_clear(self, client, hand_image_path):
+    def test_predict_and_save_temp_then_clear(self, client, hand_image_path_model_is_right):
         """The image is kept in ``.temporary/`` after predicting, until ``/clear_temp``."""
         temporary_folder = Path(".temporary")
 
-        response = client.post("/predict_and_save_temp", files=_upload(hand_image_path))
+        response = client.post("/predict_and_save_temp", files=_upload(hand_image_path_model_is_right))
 
         assert response.status_code == 200
         assert response.json()["letter"] in LETTERS
@@ -107,10 +107,10 @@ class TestDevEndpoints:
         assert temporary_folder.is_dir()
         assert not any(temporary_folder.iterdir())
 
-    def test_predict_and_save_temp_rejects_other_files(self, client, hand_image_path):
+    def test_predict_and_save_temp_rejects_other_files(self, client, hand_image_path_model_is_right):
         """Only .jpg, .jpeg and .png uploads are accepted (400 otherwise)."""
         response = client.post(
-            "/predict_and_save_temp", files=_upload(hand_image_path, name="hand.gif")
+            "/predict_and_save_temp", files=_upload(hand_image_path_model_is_right, name="hand.gif")
         )
 
         assert response.status_code == 400

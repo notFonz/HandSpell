@@ -29,13 +29,21 @@ class TestPredictLetter:
         assert result["letter"] == "K"
         assert result["confidence"] == pytest.approx(0.77)
 
-    @pytest.mark.parametrize("index", [0, len(LETTERS) - 1])
-    def test_first_and_last_letters(self, index):
-        """Scores map to letters in ``LETTERS`` order, at both ends of the list."""
+    def test_first_letter(self, index=0):
+        """Scores map to letters in ``LETTERS`` order, at both ends of the list.
+        This one tests for the first label."""
         scores = np.zeros(len(LETTERS))
         scores[index] = 1.0
 
-        assert predict_letter(scores)["letter"] == LETTERS[index]
+        assert predict_letter(scores)["letter"] == "A"
+
+    def test_last_letter(self, index=-1):
+        """Scores map to letters in ``LETTERS`` order, at both ends of the list.
+        This one tests for the last label."""
+        scores = np.zeros(len(LETTERS))
+        scores[index] = 1.0
+
+        assert predict_letter(scores)["letter"] == "Y"
 
     def test_ties_go_to_the_first_letter(self):
         """When all scores are equal, the first letter (A) wins, like ``np.argmax``."""
@@ -60,6 +68,15 @@ class TestPredictLetter:
 class TestLoadAslModel:
     """``load_asl_model`` loads the classifier from ``ASL_MODEL_LANDMARKS_PATH``."""
 
+    def test_environment_variable_is_set(self):
+        """``ASL_MODEL_LANDMARKS_PATH`` points to a joblib file."""
+        assert os.environ["ASL_MODEL_LANDMARKS_PATH"].endswith(".joblib")
+
+    def test_missing_file_raises(self, tmp_path):
+        """A wrong model path fails loudly instead of returning nothing."""
+        with pytest.raises(FileNotFoundError):
+            load_asl_model(str(tmp_path / "missing.joblib"))
+
     def test_default_path_is_the_environment_variable(self):
         """Without arguments, the model at ``ASL_MODEL_LANDMARKS_PATH`` is loaded."""
         model = load_asl_model()
@@ -73,26 +90,17 @@ class TestLoadAslModel:
         assert probas.shape == (1, len(LETTERS))
         assert probas.sum() == pytest.approx(1.0, abs=1e-5)
 
-    def test_missing_file_raises(self, tmp_path):
-        """A wrong model path fails loudly instead of returning nothing."""
-        with pytest.raises(FileNotFoundError):
-            load_asl_model(str(tmp_path / "missing.joblib"))
-
-    def test_environment_variable_is_set(self):
-        """``ASL_MODEL_LANDMARKS_PATH`` points to a joblib file."""
-        assert os.environ["ASL_MODEL_LANDMARKS_PATH"].endswith(".joblib")
-
 
 @requires_models
 class TestPreprocessAndPredictApi:
     """``preprocess_and_predict_api`` is what ``/predict`` returns."""
 
-    def test_hand_image_gives_a_prediction(self, hand_image_path, hand_landmarker, asl_model):
+    def test_hand_image_gives_a_prediction(self, hand_image_path_model_is_right, hand_landmarker, asl_model):
         """A hand photo gives a supported letter, with consistent scores and confidence.
 
         The exact letter isn't checked: it depends on the model's accuracy.
         """
-        result = preprocess_and_predict_api(str(hand_image_path), hand_landmarker, asl_model)
+        result = preprocess_and_predict_api(str(hand_image_path_model_is_right), hand_landmarker, asl_model)
 
         assert set(result) == {"letter", "confidence", "scores", "letters", "landmarks"}
         assert result["letter"] in LETTERS
@@ -103,30 +111,38 @@ class TestPreprocessAndPredictApi:
         assert result["scores"][LETTERS.index(result["letter"])] == result["confidence"]
 
     def test_reference_letter_is_correctly_classified(
-        self, hand_image_path, hand_landmarker, asl_model
+        self, hand_image_path_model_is_right, hand_landmarker, asl_model
     ):
         """The reference image is classified as its letter, given by its file name."""
-        result = preprocess_and_predict_api(str(hand_image_path), hand_landmarker, asl_model)
+        result = preprocess_and_predict_api(str(hand_image_path_model_is_right), hand_landmarker, asl_model)
 
-        assert result["letter"] == hand_image_path.stem
+        assert result["letter"] == hand_image_path_model_is_right.stem
+
+    def test_reference_letter_is_incorrectly_classified(
+        self, hand_image_path_model_is_wrong, hand_landmarker, asl_model
+    ):
+        """Current model limitations, reference image A is predicted to be S..."""
+        # TODO: improve model so this test passes
+        result = preprocess_and_predict_api(str(hand_image_path_model_is_wrong), hand_landmarker, asl_model)
+
+        assert result["letter"] == hand_image_path_model_is_wrong.stem
 
     def test_hand_image_returns_21_normalised_landmarks(
-        self, hand_image_path, hand_landmarker, asl_model
+        self, hand_image_path_model_is_right, hand_landmarker, asl_model
     ):
-        """The 21 landmarks sent to the frontend have x and y between 0 and 1.
-
-        A small margin is allowed: MediaPipe may place points slightly outside the image.
+        """The 21 landmarks sent to the classifier have x and y between 0 and 1.
+        With the wrist being the origin (0,0,0).
         """
-        result = preprocess_and_predict_api(str(hand_image_path), hand_landmarker, asl_model)
+        result = preprocess_and_predict_api(str(hand_image_path_model_is_right), hand_landmarker, asl_model)
 
         assert len(result["landmarks"]) == 21
         for landmark in result["landmarks"]:
-            assert -0.1 <= landmark.x <= 1.1
-            assert -0.1 <= landmark.y <= 1.1
+            assert 0 <= landmark.x <= 1
+            assert 0 <= landmark.y <= 1
 
-    def test_accepts_a_path_object(self, hand_image_path, hand_landmarker, asl_model):
+    def test_accepts_a_path_object(self, hand_image_path_model_is_right, hand_landmarker, asl_model):
         """A ``pathlib.Path`` works as well as a string path."""
-        result = preprocess_and_predict_api(hand_image_path, hand_landmarker, asl_model)
+        result = preprocess_and_predict_api(hand_image_path_model_is_right, hand_landmarker, asl_model)
 
         assert result["letter"] in LETTERS
 
@@ -143,7 +159,7 @@ class TestPreprocessAndPredictApi:
         }
 
     def test_non_finite_features_give_no_prediction(
-        self, monkeypatch, hand_image_path, hand_landmarker, asl_model
+        self, monkeypatch, hand_image_path_model_is_right, hand_landmarker, asl_model
     ):
         """Features containing NaN aren't sent to the classifier.
 
@@ -156,7 +172,7 @@ class TestPreprocessAndPredictApi:
             lambda *_: (features, ["landmarks"], None),
         )
 
-        result = preprocess_and_predict_api(str(hand_image_path), hand_landmarker, asl_model)
+        result = preprocess_and_predict_api(str(hand_image_path_model_is_right), hand_landmarker, asl_model)
 
         assert result["letter"] == "NO HAND/SIGN"
         assert result["landmarks"] == []
