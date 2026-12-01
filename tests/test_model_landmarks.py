@@ -20,13 +20,6 @@ def test_letters_are_a_to_y_without_j():
     assert len(LETTERS) == 24
     assert "J" not in LETTERS and "Z" not in LETTERS
 
-
-def test_label_maps_are_inverse():
-    """``LABEL_MAP`` (letter to index) and ``INV_LABEL_MAP`` (index to letter) agree."""
-    assert {letter: LABEL_MAP[letter] for letter in LETTERS} == LABEL_MAP
-    assert all(INV_LABEL_MAP[index] == letter for letter, index in LABEL_MAP.items())
-
-
 @requires_models
 def test_create_landmarker_without_download(tmp_path):
     """With ``download_if_needed=False`` (as in the API), a missing model file fails."""

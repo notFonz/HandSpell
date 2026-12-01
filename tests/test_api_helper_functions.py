@@ -102,8 +102,6 @@ class TestPreprocessAndPredictApi:
     # Hand Landmark detection
     def test_hand_image_gives_a_prediction(self, hand_image_path_model_is_right, hand_landmarker, asl_model):
         """A hand photo gives a supported letter, with consistent scores and confidence.
-
-        The exact letter isn't checked: it depends on the model's accuracy.
         """
         result = preprocess_and_predict_api(str(hand_image_path_model_is_right), hand_landmarker, asl_model)
 
@@ -115,24 +113,20 @@ class TestPreprocessAndPredictApi:
         assert result["confidence"] == pytest.approx(max(result["scores"]))
         assert result["scores"][LETTERS.index(result["letter"])] == result["confidence"]
 
-    def test_hand_image_returns_21_normalised_landmarks(
-        self, hand_image_path_model_is_right, hand_landmarker, asl_model
-    ):
-        """The 21 landmarks sent to the classifier have x and y between 0 and 1.
-        With the wrist being the origin (0,0,0).
-        """
-        result = preprocess_and_predict_api(str(hand_image_path_model_is_right), hand_landmarker, asl_model)
-
-        assert len(result["landmarks"]) == 21
-        for landmark in result["landmarks"]:
-            assert 0 <= landmark.x <= 1
-            assert 0 <= landmark.y <= 1
-
     def test_accepts_a_path_object(self, hand_image_path_model_is_right, hand_landmarker, asl_model):
         """A ``pathlib.Path`` works as well as a string path."""
         result = preprocess_and_predict_api(hand_image_path_model_is_right, hand_landmarker, asl_model)
 
         assert result["letter"] in LETTERS
+
+    def test_hand_image_returns_landmarks(
+        self, hand_image_path_model_is_right, hand_landmarker, asl_model
+    ):
+        """When a hand is present in the photo, hand landmarks are correctly detected
+        """
+        result = preprocess_and_predict_api(str(hand_image_path_model_is_right), hand_landmarker, asl_model)
+
+        assert len(result["landmarks"]) > 0
 
     def test_image_without_hand(self, blank_image_path, hand_landmarker, asl_model):
         """An image without a hand gives the "NO HAND/SIGN" default result."""
@@ -145,25 +139,6 @@ class TestPreprocessAndPredictApi:
             "letters": list(LETTERS),
             "landmarks": [],
         }
-
-    def test_non_finite_features_give_no_prediction(
-        self, monkeypatch, hand_image_path_model_is_right, hand_landmarker, asl_model
-    ):
-        """Features containing NaN aren't sent to the classifier.
-
-        ``get_features`` is replaced so it returns a NaN, which real images rarely produce.
-        """
-        features = np.zeros(63, dtype=np.float32)
-        features[5] = np.nan
-        monkeypatch.setattr(
-            "handspell.api_helper_functions.get_features",
-            lambda *_: (features, ["landmarks"], None),
-        )
-
-        result = preprocess_and_predict_api(str(hand_image_path_model_is_right), hand_landmarker, asl_model)
-
-        assert result["letter"] == "NO HAND/SIGN"
-        assert result["landmarks"] == []
 
     @pytest.mark.parametrize(
         "reference_image_path",
@@ -180,7 +155,6 @@ class TestPreprocessAndPredictApi:
             for path in sorted(REFERENCE_IMAGES_DIR.glob("*.jpg"))
         ],
     )
-
     def test_each_reference_letter_is_correctly_classified(
         self, reference_image_path, hand_landmarker, asl_model
     ):

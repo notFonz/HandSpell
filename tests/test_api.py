@@ -81,7 +81,7 @@ class TestSign:
 
     @pytest.mark.parametrize("letter", ["J", "z", "AB", "7"])
     def test_unsupported_letter(self, client, letter):
-        """J, Z, several letters or a digit give a 404 with Pumba's message."""
+        """J, Z, several letters or a digit give a 404."""
         response = client.get(f"/sign/{letter}")
 
         assert response.status_code == 404
