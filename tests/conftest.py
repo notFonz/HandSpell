@@ -61,12 +61,12 @@ REFERENCE_IMAGES_DIR = ROOT_PATH / "data" / "mapping" / "ASL Letter Reference"
 @pytest.fixture(scope="session")
 def hand_image_path() -> Path:
     """A tracked photo of a hand signing a letter (the A reference image)."""
-    return REFERENCE_IMAGES_DIR / "A.jpg"
+    return REFERENCE_IMAGES_DIR / "E.jpg"
 
 
 @pytest.fixture(scope="session")
 def hand_landmarker():
-    """The real MediaPipe hand landmarker, loaded once for all tests."""
+    """The current MediaPipe hand landmarker, loaded once for all tests."""
     if MISSING_MODELS:
         pytest.skip(f"model files not found: {MISSING_MODELS}")
     # pylint: disable-next=import-outside-toplevel
@@ -79,7 +79,7 @@ def hand_landmarker():
 
 @pytest.fixture(scope="session")
 def asl_model():
-    """The real XGBoost letter classifier, loaded once for all tests."""
+    """The current letter classifier, loaded once for all tests."""
     if MISSING_MODELS:
         pytest.skip(f"model files not found: {MISSING_MODELS}")
     # pylint: disable-next=import-outside-toplevel
