@@ -15,9 +15,24 @@ from handspell.model_landmarks import LETTERS
 
 from conftest import REFERENCE_IMAGES_DIR, requires_models
 
-# Reference images the current model classifies wrongly: their tests are expected to fail.
-# Update this list when the model changes (pytest reports XPASS for letters now correct).
+# Reference images the current models get wrong: their tests are expected to fail.
+# Update these lists when a model changes (pytest reports XPASS for letters now correct).
+# Letters whose hand the MediaPipe landmarker doesn't find:
+UNDETECTED_REFERENCE_LETTERS = set("N")
+# Letters the classifier predicts wrongly:
 MISCLASSIFIED_REFERENCE_LETTERS = set("ACDKLMNOPQTUVWY")
+
+
+def _reference_images(xfail_letters: set, reason: str) -> list:
+    """One test parameter per reference image, with ``xfail_letters`` expected to fail."""
+    return [
+        pytest.param(
+            path,
+            id=path.stem,
+            marks=pytest.mark.xfail(reason=reason) if path.stem in xfail_letters else (),
+        )
+        for path in sorted(REFERENCE_IMAGES_DIR.glob("*.jpg"))
+    ]
 
 
 class TestPredictLetter:
@@ -119,12 +134,15 @@ class TestPreprocessAndPredictApi:
 
         assert result["letter"] in LETTERS
 
-    def test_hand_image_returns_landmarks(
-        self, hand_image_path_model_is_right, hand_landmarker, asl_model
+    @pytest.mark.parametrize(
+        "reference_image_path",
+        _reference_images(UNDETECTED_REFERENCE_LETTERS, "current model finds no hand"),
+    )
+    def test_each_reference_image_returns_landmarks(
+        self, reference_image_path, hand_landmarker, asl_model
     ):
-        """When a hand is present in the photo, hand landmarks are correctly detected
-        """
-        result = preprocess_and_predict_api(str(hand_image_path_model_is_right), hand_landmarker, asl_model)
+        """In each reference image, a hand is detected and its landmarks are returned."""
+        result = preprocess_and_predict_api(str(reference_image_path), hand_landmarker, asl_model)
 
         assert len(result["landmarks"]) > 0
 
@@ -142,18 +160,7 @@ class TestPreprocessAndPredictApi:
 
     @pytest.mark.parametrize(
         "reference_image_path",
-        [
-            pytest.param(
-                path,
-                id=path.stem,
-                marks=(
-                    pytest.mark.xfail(reason="current model predicts wrong label")
-                    if path.stem in MISCLASSIFIED_REFERENCE_LETTERS
-                    else ()
-                ),
-            )
-            for path in sorted(REFERENCE_IMAGES_DIR.glob("*.jpg"))
-        ],
+        _reference_images(MISCLASSIFIED_REFERENCE_LETTERS, "current model predicts wrong label"),
     )
     def test_each_reference_letter_is_correctly_classified(
         self, reference_image_path, hand_landmarker, asl_model
