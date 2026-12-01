@@ -142,10 +142,10 @@ def plot_example_images(
         letter_bool = dataset_infos_df["label"] == letter
         n_images_letter = letter_bool.sum()
 
-        if n_images_letter > 0:
-            random_rows = dataset_infos_df.loc[letter_bool].sample(
-                min(n_examples, n_images_letter), replace=False
-            )
+        # Empty when the letter has no images: sampling 0 rows is fine.
+        random_rows = dataset_infos_df.loc[letter_bool].sample(
+            min(n_examples, n_images_letter), replace=False
+        )
 
         for j in range(n_examples):
             if i < n_letters / 2:
@@ -156,7 +156,7 @@ def plot_example_images(
             if j == 0:
                 ax.set_title(letter)
 
-            if n_images_letter > (j + 1):
+            if j < len(random_rows):
                 random_row = random_rows.iloc[j]
                 if debug:
                     print(i, j, random_row.index, random_row[["label", "image_name"]].values)

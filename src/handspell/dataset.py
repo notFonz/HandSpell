@@ -116,6 +116,18 @@ def crawl_flat_folder(in_path, prefix, out_path):
     return counts
 
 
+def iter_user_folders(raw_data_folder_path: str):
+    """Yield ``(user, folder path)`` for each subfolder, sorted by name.
+
+    Used for raw datasets that hold one subfolder per person.
+    """
+    for user in sorted(os.listdir(raw_data_folder_path)):
+        user_folder = os.path.join(raw_data_folder_path, user)
+        if os.path.isdir(user_folder):
+            print(f"User Folder: {user_folder}")
+            yield user, user_folder
+
+
 def create_or_add_to_dataset(
     original_data_label: str,
     dataset_label: str,
@@ -152,22 +164,18 @@ def create_or_add_to_dataset(
     data_prefix = f"{original_data_label}"
     counts = {}
     if user_folders:
-        for user in sorted(os.listdir(raw_data_folder_path)):
-            path = os.path.join(raw_data_folder_path, user)
-            if os.path.isdir(path):
-                user_folder = path
-                print(f"User Folder: {user_folder}")
-                prefix = f"{data_prefix}__{user}"
-                user_counts = crawl_function(user_folder, prefix, out_folder)
-                counts = {**counts, **user_counts}
+        for user, user_folder in iter_user_folders(raw_data_folder_path):
+            prefix = f"{data_prefix}__{user}"
+            user_counts = crawl_function(user_folder, prefix, out_folder)
+            counts = {**counts, **user_counts}
     else:
         counts = crawl_function(raw_data_folder_path, prefix, out_folder)
 
     return counts
 
 
-if __name__ == "__main__":
-
+def main():
+    """Build ``data/dataset/D01_megadataset`` from the A03, A04, B01 and B02 raw datasets."""
     dataset_label = "D01_megadataset"
 
     # 1.
@@ -219,3 +227,7 @@ if __name__ == "__main__":
     )
     print(c)
     print()
+
+
+if __name__ == "__main__":
+    main()

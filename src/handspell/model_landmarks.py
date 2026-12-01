@@ -28,7 +28,7 @@ from mediapipe.tasks.python.vision.hand_landmarker import HandLandmarker as Pyth
 
 LETTERS = "ABCDEFGHIKLMNOPQRSTUVWXY"
 LABEL_MAP = {letter: index for index, letter in enumerate(LETTERS)}
-INV_LABEL_MAP = {index: letter for index, letter in enumerate(LETTERS)}
+INV_LABEL_MAP = dict(enumerate(LETTERS))
 
 HAND_MODEL = os.environ["HAND_LANDMARKER_PATH"]
 

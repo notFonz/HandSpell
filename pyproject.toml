@@ -112,8 +112,11 @@ testpaths = ["tests"]
 # The repository root holds the `api` package, which isn't installed.
 pythonpath = ["."]
 
+[tool.black]
+line-length = 100
+
 [tool.pylint.format]
-max-line-length = 100  # same as black -l 100 in the Makefile
+max-line-length = 100  # same as [tool.black] line-length
 
 [tool.pylint.design]
 # Data processing and plotting functions naturally hold more locals/arguments.

@@ -21,7 +21,7 @@ import pandas as pd
 from tensorflow.keras.utils import save_img  # pylint: disable=import-error,no-name-in-module
 
 from handspell.utils import INDEX_TO_LETTER_MNIST
-from handspell.dataset import IMG_EXT, LabelMode
+from handspell.dataset import IMG_EXT, LabelMode, iter_user_folders
 from handspell.image_handling import open_image_from_path
 
 
@@ -333,15 +333,9 @@ def crawl_dataset(
 
     infos = []
     if user_folders:
-        for user in sorted(os.listdir(raw_data_folder_path)):
-            path = os.path.join(raw_data_folder_path, user)
-            if os.path.isdir(path):
-                user_folder = path
-                print(f"User Folder: {user_folder}")
-                user_infos = {**base_infos, "user": user}
-                image_infos = crawl_function(root_path=user_folder, add_infos=user_infos)
-
-                infos += image_infos
+        for user, user_folder in iter_user_folders(raw_data_folder_path):
+            user_infos = {**base_infos, "user": user}
+            infos += crawl_function(root_path=user_folder, add_infos=user_infos)
     else:
         infos += crawl_function(root_path=raw_data_folder_path, add_infos=base_infos)
 
