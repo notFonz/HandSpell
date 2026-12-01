@@ -113,6 +113,18 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 [tool.pylint.format]
-max-line-length = 100
+max-line-length = 100  # same as black -l 100 in the Makefile
+
 [tool.pylint.design]
-max-args = 6  # Allow functions to receive 6 inputs without raising an error
+# Data processing and plotting functions naturally hold more locals/arguments.
+max-locals = 25
+max-args = 6
+max-positional-arguments = 6
+
+[tool.pylint.basic]
+# Allow the usual ML names for feature matrices: X, X_train, X_val, X_norm...
+good-names-rgxs = ["^X(_[a-z0-9]+)?$"]
+
+[tool.pylint.main]
+# cv2 is a C extension: pylint can only see its members by importing it.
+extension-pkg-allow-list = ["cv2"]
