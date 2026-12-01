@@ -60,7 +60,7 @@ REFERENCE_IMAGES_DIR = ROOT_PATH / "data" / "mapping" / "ASL Letter Reference"
 
 @pytest.fixture(scope="session")
 def hand_image_path() -> Path:
-    """A tracked photo of a hand signing a letter (the A reference image)."""
+    """A tracked photo of a hand signing a letter (the E reference image)."""
     return REFERENCE_IMAGES_DIR / "E.jpg"
 
 

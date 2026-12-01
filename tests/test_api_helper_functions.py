@@ -20,6 +20,7 @@ class TestPredictLetter:
     """``predict_letter`` turns classifier scores into the API answer."""
 
     def test_picks_the_letter_with_the_highest_score(self):
+        """The letter returned is the one with the highest score, with that score."""
         scores = np.full(len(LETTERS), 0.01)
         scores[LETTERS.index("K")] = 0.77
 
@@ -30,17 +31,20 @@ class TestPredictLetter:
 
     @pytest.mark.parametrize("index", [0, len(LETTERS) - 1])
     def test_first_and_last_letters(self, index):
+        """Scores map to letters in ``LETTERS`` order, at both ends of the list."""
         scores = np.zeros(len(LETTERS))
         scores[index] = 1.0
 
         assert predict_letter(scores)["letter"] == LETTERS[index]
 
     def test_ties_go_to_the_first_letter(self):
+        """When all scores are equal, the first letter (A) wins, like ``np.argmax``."""
         scores = np.full(len(LETTERS), 1 / len(LETTERS))
 
         assert predict_letter(scores)["letter"] == LETTERS[0]
 
     def test_result_is_json_serialisable(self):
+        """The result holds plain Python types, so FastAPI can return it as JSON."""
         scores = np.linspace(0, 1, len(LETTERS), dtype=np.float32)
 
         result = predict_letter(scores)
@@ -57,21 +61,25 @@ class TestLoadAslModel:
     """``load_asl_model`` loads the classifier from ``ASL_MODEL_LANDMARKS_PATH``."""
 
     def test_default_path_is_the_environment_variable(self):
+        """Without arguments, the model at ``ASL_MODEL_LANDMARKS_PATH`` is loaded."""
         model = load_asl_model()
 
         assert hasattr(model, "predict_proba")
 
     def test_predicts_one_probability_per_letter(self, asl_model):
+        """The model takes 63 features and returns 24 probabilities summing to 1."""
         probas = asl_model.predict_proba(np.zeros((1, 63), dtype=np.float32))
 
         assert probas.shape == (1, len(LETTERS))
         assert probas.sum() == pytest.approx(1.0, abs=1e-5)
 
     def test_missing_file_raises(self, tmp_path):
+        """A wrong model path fails loudly instead of returning nothing."""
         with pytest.raises(FileNotFoundError):
             load_asl_model(str(tmp_path / "missing.joblib"))
 
     def test_environment_variable_is_set(self):
+        """``ASL_MODEL_LANDMARKS_PATH`` points to a joblib file."""
         assert os.environ["ASL_MODEL_LANDMARKS_PATH"].endswith(".joblib")
 
 
@@ -80,6 +88,10 @@ class TestPreprocessAndPredictApi:
     """``preprocess_and_predict_api`` is what ``/predict`` returns."""
 
     def test_hand_image_gives_a_prediction(self, hand_image_path, hand_landmarker, asl_model):
+        """A hand photo gives a supported letter, with consistent scores and confidence.
+
+        The exact letter isn't checked: it depends on the model's accuracy.
+        """
         result = preprocess_and_predict_api(str(hand_image_path), hand_landmarker, asl_model)
 
         assert set(result) == {"letter", "confidence", "scores", "letters", "landmarks"}
@@ -93,6 +105,10 @@ class TestPreprocessAndPredictApi:
     def test_hand_image_returns_21_normalised_landmarks(
         self, hand_image_path, hand_landmarker, asl_model
     ):
+        """The 21 landmarks sent to the frontend have x and y between 0 and 1.
+
+        A small margin is allowed: MediaPipe may place points slightly outside the image.
+        """
         result = preprocess_and_predict_api(str(hand_image_path), hand_landmarker, asl_model)
 
         assert len(result["landmarks"]) == 21
@@ -101,11 +117,13 @@ class TestPreprocessAndPredictApi:
             assert -0.1 <= landmark.y <= 1.1
 
     def test_accepts_a_path_object(self, hand_image_path, hand_landmarker, asl_model):
+        """A ``pathlib.Path`` works as well as a string path."""
         result = preprocess_and_predict_api(hand_image_path, hand_landmarker, asl_model)
 
         assert result["letter"] in LETTERS
 
     def test_image_without_hand(self, blank_image_path, hand_landmarker, asl_model):
+        """An image without a hand gives the "NO HAND/SIGN" default result."""
         result = preprocess_and_predict_api(str(blank_image_path), hand_landmarker, asl_model)
 
         assert result == {
@@ -119,6 +137,10 @@ class TestPreprocessAndPredictApi:
     def test_non_finite_features_give_no_prediction(
         self, monkeypatch, hand_image_path, hand_landmarker, asl_model
     ):
+        """Features containing NaN aren't sent to the classifier.
+
+        ``get_features`` is replaced so it returns a NaN, which real images rarely produce.
+        """
         features = np.zeros(63, dtype=np.float32)
         features[5] = np.nan
         monkeypatch.setattr(
