@@ -22,10 +22,11 @@ from handspell.model_landmarks import (
     create_landmarker,
     get_features,
     LABEL_MAP,
-    INV_LABEL_MAP
+    INV_LABEL_MAP,
 )
 
 DATA_DIR = "../data/dataset/D01_megadataset"
+
 
 def find_images(root: str = DATA_DIR):
     """List the images of a dataset and their labels.
@@ -149,7 +150,7 @@ def get_features_df(features, labels, paths):
     features_df["image_path"] = [str(p) for p in paths]
 
     # No hand detected
-    features_df["no_hand"] = features_df['0'].isna()
+    features_df["no_hand"] = features_df.iloc[:, 0].isna()
 
     # Letter
     features_df["letter"] = features_df["letter_index"].replace(INV_LABEL_MAP)

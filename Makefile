@@ -141,11 +141,11 @@ cloud_logs:
 
 # Create megadataset
 megadataset:
-  uv run src/handspell/dataset.py
+	uv run src/handspell/dataset.py
 
 # Get landmarks for dataset
 detect_landmarks:
-  uv run src/handspell/model_landmarks_training.py
+	uv run src/handspell/model_landmarks_training.py
 
 #======================#
 #       Tests.         #
