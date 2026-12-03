@@ -213,7 +213,7 @@ def main():
 
     features_df = get_features_df(features, labels, paths)
 
-    features_df.to_csv("data/preprocessed/handlandmarks_d01megadataset_01_04.csv")
+    features_df.to_csv("data/preprocessed/handlandmarks_d01megadataset.csv")
 
 
 if __name__ == "__main__":
