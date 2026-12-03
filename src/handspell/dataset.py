@@ -169,7 +169,7 @@ def create_or_add_to_dataset(
             user_counts = crawl_function(user_folder, prefix, out_folder)
             counts = {**counts, **user_counts}
     else:
-        counts = crawl_function(raw_data_folder_path, prefix, out_folder)
+        counts = crawl_function(raw_data_folder_path, data_prefix, out_folder)
 
     return counts
 

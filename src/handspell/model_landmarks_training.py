@@ -205,28 +205,17 @@ def evaluate_pipeline(classifier, features, labels, name):
 
 def main():
     """Extract the D01 megadataset's features and save them as a CSV."""
-    image_paths, image_labels = find_images("data/dataset/D01_megadataset")
-
-    image_features, _ = extract_features(image_paths)
-
-    df = get_features_df(image_features, image_labels, image_paths)
-
-    df.to_csv("data/preprocessed/handlandmarks_d01megadataset.csv")
-
-
-if __name__ == "__main__":
-    # Extract the D01 megadataset's features and save them as a CSV.
-
-    landmarker = create_landmarker(
-        hand_model_path="models/hand_landmarker_latest.task",
-        min_hand_detection_confidence=0.1,
-        min_hand_presence_confidence=0.4,
-    )
 
     paths, labels = find_images("data/dataset/D01_megadataset")
 
     features, failures = extract_features(paths)
+    print("Failed:", len(failures))
 
     features_df = get_features_df(features, labels, paths)
 
     features_df.to_csv("data/preprocessed/handlandmarks_d01megadataset_01_04.csv")
+
+
+if __name__ == "__main__":
+    # Extract the D01 megadataset's features and save them as a CSV.
+    main()
