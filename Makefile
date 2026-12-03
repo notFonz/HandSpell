@@ -141,8 +141,30 @@ cloud_logs:
 
 # Create megadataset
 megadataset:
-  uv run src/handspell/dataset.py
+	uv run src/handspell/dataset.py
 
 # Get landmarks for dataset
 detect_landmarks:
-  uv run src/handspell/model_landmarks_training.py
+	uv run src/handspell/model_landmarks_training.py
+
+#======================#
+#       Tests.         #
+#======================#
+test:
+	uv run pytest
+
+#======================#
+#    Python Format     #
+#======================#
+
+# This refactors the code by black's standards
+black:
+	uv run black src/handspell api/
+
+# This check the differences proposed by black
+black_diff:
+	uv run black --diff src/handspell api/
+
+# Runs pylint check if code is according to standards
+pylint:
+	uv run pylint src/handspell api/
