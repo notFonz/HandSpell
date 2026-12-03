@@ -50,6 +50,8 @@ dev = [
     "kaleido>=1",
     "pytest>=9.2.0",
     "httpx2>=2.17.0",
+    "black>=26.10.1",
+    "pylint>=4.1.4",
 ]
 
 [tool.uv]
@@ -109,3 +111,23 @@ explicit = true
 testpaths = ["tests"]
 # The repository root holds the `api` package, which isn't installed.
 pythonpath = ["."]
+
+[tool.black]
+line-length = 100
+
+[tool.pylint.format]
+max-line-length = 100  # same as [tool.black] line-length
+
+[tool.pylint.design]
+# Data processing and plotting functions naturally hold more locals/arguments.
+max-locals = 25
+max-args = 6
+max-positional-arguments = 6
+
+[tool.pylint.basic]
+# Allow the usual ML names for feature matrices: X, X_train, X_val, X_norm...
+good-names-rgxs = ["^X(_[a-z0-9]+)?$"]
+
+[tool.pylint.main]
+# cv2 is a C extension: pylint can only see its members by importing it.
+extension-pkg-allow-list = ["cv2"]

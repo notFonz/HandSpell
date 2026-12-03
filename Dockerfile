@@ -16,12 +16,12 @@ COPY models/hand_landmarker.task ./models/hand_landmarker_model.task
 COPY models/handspell_xgboost_megadata.joblib ./models/asl_model.joblib
 COPY src/ ./src/
 COPY pyproject.toml pyproject.toml
-COPY uv.lock uv.lock
+# COPY uv.lock uv.lock
 COPY README.md README.md
 COPY "data/mapping" "data/mapping"
 
-ENV UV_NO_DEV=1 \
-UV_FROZEN=1
+ENV UV_NO_DEV=1
+# UV_FROZEN=1
 ENV HAND_LANDMARKER_PATH=models/hand_landmarker_model.task \
 ASL_MODEL_LANDMARKS_PATH=models/asl_model.joblib
 # Reduce MediaPipe logging to only errors

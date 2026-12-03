@@ -1,25 +1,51 @@
-from pathlib import Path, PosixPath
-from urllib.request import urlretrieve
+"""Extract landmark features for a whole dataset, to train the letter classifier.
+
+``find_images`` lists the images of a dataset with a folder per letter,
+``extract_features`` runs MediaPipe on each, and ``get_features_df`` builds a
+DataFrame with the features and the image metadata, ready for training.
+
+Running this module saves the features of ``data/dataset/D01_megadataset`` to
+``data/preprocessed/``. Paths are relative, so run it from the repository root::
+
+    python -m handspell.model_landmarks_training
+"""
+
+from pathlib import Path
 import numpy as np
-from mediapipe import Image as mpImage, ImageFormat as mpImageFormat
-from mediapipe import tasks
-from mediapipe.tasks.python.vision.hand_landmarker import HandLandmarker as PythonHandLandmarker
-import os
+from mediapipe import Image as mpImage
 import pandas as pd
-from PIL import Image, ImageOps
-from joblib import load
-from xgboost import XGBClassifier
-from xgboost.sklearn import XGBClassifier as sklearnXGBClassifier
 from tqdm.auto import tqdm
-from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import accuracy_score
 
-from handspell.model_landmarks import HAND_MODEL, create_landmarker, get_features, LETTERS, LABEL_MAP
+from handspell.model_landmarks import (
+    HAND_MODEL,
+    create_landmarker,
+    get_features,
+    LABEL_MAP,
+    INV_LABEL_MAP,
+)
+
+DATA_DIR = "../data/dataset/D01_megadataset"
 
 
+def find_images(root: str = DATA_DIR):
+    """List the images of a dataset and their labels.
 
-DATA_DIR = '../data/dataset/D01_megadataset'
+    Searches ``root`` recursively for jpg, jpeg and png files. An image's label
+    is the name of its folder, if that is one of the 24 supported letters;
+    other images are skipped.
 
-def find_images(root: str=DATA_DIR):
+    Args:
+        root: Dataset folder, with one subfolder per letter.
+
+    Returns:
+        A tuple ``(paths, labels)``: a sorted list of ``Path`` and an int64
+        array of label indices (see ``LABEL_MAP``).
+
+    Raises:
+        FileNotFoundError: If ``root`` is not a folder.
+        ValueError: If no image was found in a letter folder.
+    """
     root = Path(root)
 
     if not root.is_dir():
@@ -45,7 +71,22 @@ def find_images(root: str=DATA_DIR):
 
     return paths, np.array(labels, dtype=np.int64)
 
+
 def extract_features(paths, hand_model_path=HAND_MODEL):
+    """Compute the 63 landmark features of each image, with a progress bar.
+
+    Args:
+        paths: Image paths, e.g. from ``find_images``.
+        hand_model_path: Path to the MediaPipe ``.task`` model.
+
+    Returns:
+        A tuple ``(features, failures)``:
+
+        - ``features``: float32 array of shape ``(len(paths), 63)``, in the
+          same order as ``paths``. Rows of images without a usable hand are
+          NaN.
+        - ``failures``: list of ``(path, reason)`` for those images.
+    """
     # NaN rows preserve failures in their original positions.
     features = np.full((len(paths), 63), np.nan, dtype=np.float32)
     failures = []
@@ -65,15 +106,33 @@ def extract_features(paths, hand_model_path=HAND_MODEL):
 
     return features, failures
 
+
 def get_features_df(features, labels, paths):
+    """Combine features, labels and image metadata in one DataFrame.
+
+    The source dataset and person are read from the file names written by
+    ``dataset.add_image_to_dataset``
+    (``<dataset>[__<user>]__<LETTER>__<file name>``).
+
+    Args:
+        features: Array of shape ``(n, 63)``, from ``extract_features``.
+        labels: Array of ``n`` label indices, from ``find_images``.
+        paths: The ``n`` image paths, from ``find_images``.
+
+    Returns:
+        A DataFrame with one row per image: the 63 feature columns, then
+        ``letter_index``, ``dataset``, ``user`` (empty if unknown),
+        ``image_path``, ``no_hand``, ``letter``, ``had_user``,
+        ``image_shape``, ``image_width`` and ``image_height``.
+    """
     features_df = pd.DataFrame(features)
 
     dataset_labels = []
     users = []
     for p in paths:
-        splits = p.name.split('__')
+        splits = p.name.split("__")
         dataset_labels += [splits[0]]
-        if len(splits)>2:
+        if len(splits) > 2:
             users += [splits[1]]
         else:
             users += [""]
@@ -91,16 +150,18 @@ def get_features_df(features, labels, paths):
     features_df["image_path"] = [str(p) for p in paths]
 
     # No hand detected
-    features_df["no_hand"] = features_df['0'].isna()
+    features_df["no_hand"] = features_df.iloc[:, 0].isna()
 
     # Letter
     features_df["letter"] = features_df["letter_index"].replace(INV_LABEL_MAP)
 
     # Dataset had users
-    features_df["had_user"] = (~features_df["user"].isna())
+    features_df["had_user"] = ~features_df["user"].isna()
 
     # Image size
-    features_df["image_shape"] = features_df["image_path"].apply(lambda x: mpImage.create_from_file(x).numpy_view().shape)
+    features_df["image_shape"] = features_df["image_path"].apply(
+        lambda x: mpImage.create_from_file(x).numpy_view().shape
+    )
     features_df["image_width"] = features_df["image_shape"].apply(lambda x: x[0])
     features_df["image_height"] = features_df["image_shape"].apply(lambda x: x[1])
 
@@ -108,15 +169,27 @@ def get_features_df(features, labels, paths):
 
 
 def evaluate_pipeline(classifier, features, labels, name):
+    """Predict the letters of a set of images and print the accuracy.
+
+    Images without a usable hand get the prediction -1, which always counts as
+    wrong in the overall accuracy.
+
+    Args:
+        classifier: Trained classifier with a ``predict`` method.
+        features: Array of shape ``(n, 63)``; NaN rows have no usable hand.
+        labels: Array of ``n`` true label indices.
+        name: Title printed above the results, e.g. ``"Test"``.
+
+    Returns:
+        Int64 array of ``n`` predicted label indices (-1 for no hand).
+    """
     usable = np.isfinite(features).all(axis=1)
 
     # -1 means no prediction; always incorrect for our letter labels.
     predictions = np.full(len(labels), -1, dtype=np.int64)
 
     if usable.any():
-        predictions[usable] = classifier.predict(
-            features[usable]
-        ).astype(np.int64)
+        predictions[usable] = classifier.predict(features[usable]).astype(np.int64)
 
     print(f"\n{name}")
     print(f"Images: {len(labels)}")
@@ -124,26 +197,25 @@ def evaluate_pipeline(classifier, features, labels, name):
     print(f"Overall accuracy: {(predictions == labels).mean():.2%}")
 
     if usable.any():
-        accuracy = accuracy_score(
-            labels[usable], predictions[usable]
-        )
+        accuracy = accuracy_score(labels[usable], predictions[usable])
         print(f"Accuracy on detected hands: {accuracy:.2%}")
 
     return predictions
 
 
-if __name__ == "__main__":
-
-    landmarker = create_landmarker(
-        hand_model_path="models/hand_landmarker_latest.task",
-        min_hand_detection_confidence=0.1,
-        min_hand_presence_confidence=0.4
-    )
+def main():
+    """Extract the D01 megadataset's features and save them as a CSV."""
 
     paths, labels = find_images("data/dataset/D01_megadataset")
 
     features, failures = extract_features(paths)
+    print("Failed:", len(failures))
 
     features_df = get_features_df(features, labels, paths)
 
     features_df.to_csv("data/preprocessed/handlandmarks_d01megadataset_01_04.csv")
+
+
+if __name__ == "__main__":
+    # Extract the D01 megadataset's features and save them as a CSV.
+    main()

@@ -227,3 +227,114 @@ Contributions:
 - **Data, images and documentation** (`data/`, `img/`, `*.md`): [CC BY-SA 4.0](LICENSE-DATA)
 
 Third-party datasets in `data/raw_data/` keep their original licenses; see each `description.md`.
+
+
+# Code dependencies
+
+How the Python modules and notebooks depend on each other. A solid arrow `A --> B` means *A imports B*. The dashed arrow is an HTTP call to the running API, not an import.
+
+```mermaid
+flowchart LR
+    subgraph entry["Entry points"]
+        api_main["api/main.py"]
+        debug_docker["debug_docker.py"]
+    end
+
+    subgraph pkg["src/handspell"]
+        api_helper_functions
+        text_to_image
+        model_landmarks
+        model_landmarks_training
+        model_evaluation
+        model
+        data_preprocessing
+        data_preprocessing_interactive
+        data_exploration
+        image_handling
+        dataset
+        utils
+    end
+
+    subgraph nb["notebooks"]
+        nb_asl_landmarks["dpessoa_asl_from_landmarks"]
+        nb_dataset_explorer["dpessoa_dataset_explorer"]
+        nb_debug_api["dpessoa_debug_api"]
+        nb_mediapipe["dpessoa_mediapipe"]
+        nb_mediapipe_copy["dpessoa_mediapipe copy"]
+        nb_predict["dpessoa_predict"]
+        nb_predict_xgb["dpessoa_predict_mediapipe_xgboost"]
+        nb_prepro_2828["dpessoa_preprocessing_square_2828"]
+        nb_max_prepro["max_test_image_preprocessing"]
+        nb_datacleaning["notFonz_datacleaning"]
+        nb_nf_predict["notFonz_predict"]
+        nb_refactored["notFonz_reFactored"]
+    end
+
+    %% entry points
+    api_main --> api_helper_functions
+    api_main --> model_landmarks
+    api_main --> text_to_image
+    debug_docker --> model_landmarks
+
+    %% package internals
+    api_helper_functions --> model_landmarks
+    model_landmarks_training --> model_landmarks
+    model_evaluation --> model_landmarks
+    model --> data_preprocessing
+    data_preprocessing_interactive --> data_preprocessing
+    data_exploration --> dataset
+    data_exploration --> image_handling
+    data_exploration --> utils
+    image_handling --> utils
+
+    %% notebooks
+    nb_asl_landmarks --> model_evaluation
+    nb_asl_landmarks --> model_landmarks
+    nb_asl_landmarks --> model_landmarks_training
+    nb_dataset_explorer --> data_exploration
+    nb_dataset_explorer --> image_handling
+    nb_mediapipe --> model_landmarks
+    nb_mediapipe --> model_landmarks_training
+    nb_mediapipe_copy --> model_landmarks
+    nb_predict --> model
+    nb_predict_xgb --> model_landmarks
+    nb_prepro_2828 --> data_preprocessing
+    nb_max_prepro --> data_preprocessing
+    nb_datacleaning --> utils
+    nb_nf_predict --> model
+    nb_refactored --> model
+    nb_debug_api -. HTTP .-> api_main
+```
+
+Standalone notebooks that import nothing from the repo: `kazim_mediapipe_xgboost_colab_v01`, `kazim_sign_language_minist_v01`, `max_testing_data_MNIST`, `notFonz_MNIST`, `notFonz_MNIST_mofified_max`, `notFonz_mediapipe_xgboost`, `notFonz_mediapipe_xgboost_modifiedby_max`.
+
+| Last changed | Notebook |
+|---|---|
+| 2026-11-29 22:52 | notFonz_datacleaning |
+| 2026-11-01 21:58 | dpessoa_dataset_explorer |
+| 2026-10-22 08:49 | dpessoa_mediapipe |
+| 2026-10-22 08:49 | dpessoa_asl_from_landmarks |
+| 2026-10-21 16:19 | notFonz_mediapipe_xgboost_modifiedby_max |
+| 2026-10-21 16:19 | notFonz_MNIST_mofified_max |
+| 2026-10-21 16:19 | max_test_image_preprocessing |
+| 2026-10-21 12:04 | notFonz_mediapipe_xgboost |
+| 2026-10-21 12:04 | dpessoa_predict_mediapipe_xgboost |
+| 2026-10-21 12:04 | dpessoa_mediapipe copy |
+| 2026-10-21 12:04 | dpessoa_debug_api |
+| 2026-10-19 16:55 | kazim_mediapipe_xgboost_colab_v01 |
+| 2026-10-15 17:54 | max_testing_data_MNIST |
+| 2026-10-15 17:54 | dpessoa_preprocessing_square_2828 |
+| 2026-10-14 14:24 | dpessoa_predict |
+| 2026-10-14 12:00 | notFonz_predict |
+| 2026-10-14 11:10 | notFonz_reFactored |
+| 2026-10-13 18:00 | kazim_sign_language_minist_v01 |
+| 2026-10-13 14:39 | notFonz_MNIST |
+
+Minimum necessary files:
+- `api/api_main.py`
+- `src/handspell/api_helper_functions.py`
+- `src/handspell/model_landmarks.py`
+- `src/handspell/model_landmarks_training.py`
+- `src/handspell/text_to_image.py`
+- `src/handspell/model_evaluation.py`
+- `src/handspell/data_exploration.py`
